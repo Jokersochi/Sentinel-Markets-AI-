@@ -1,0 +1,6 @@
+{
+  "name": "Sentinel AI",
+  "description": "Multi-agent AI terminal for checking market technical setups, sentiment indicators, confidence/risk evaluation, and verified public signals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

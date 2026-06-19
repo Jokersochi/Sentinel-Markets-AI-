@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Outer inverted triangle outline -->
+    <path
+        android:pathData="M12,21 L2,4 L22,4 Z"
+        android:strokeWidth="1.5"
+        android:strokeColor="#FFFFFF"
+        android:fillColor="#15FFFFFF"/>
+    <!-- Nested core inverted triangle -->
+    <path
+        android:pathData="M12,14 L7,6 L17,6 Z"
+        android:fillColor="#FFFFFF"/>
+</vector>

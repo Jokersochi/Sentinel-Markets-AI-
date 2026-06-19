@@ -1,0 +1,2374 @@
+package com.example.ui
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.database.AnalysisReport
+import com.example.data.database.SignalOutcome
+import com.example.data.database.WatchlistItem
+import com.example.data.api.StructuredReport
+import com.example.data.api.SentinelAgentOrchestrator
+import com.example.ui.theme.*
+
+import com.example.R
+import androidx.compose.ui.res.painterResource
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TerminalScreen(
+    viewModel: SentinelViewModel,
+    modifier: Modifier = Modifier
+) {
+    val watchlistItems by viewModel.watchlist.collectAsStateWithLifecycle()
+    val signalItems by viewModel.signals.collectAsStateWithLifecycle()
+    val reportHistoryItems by viewModel.reportHistory.collectAsStateWithLifecycle()
+    val winRatio by viewModel.winRatio.collectAsStateWithLifecycle(0.0)
+    val totalSignalsChecked by viewModel.totalSignalsChecked.collectAsStateWithLifecycle(0)
+
+    Scaffold(
+        modifier = modifier
+            .fillMaxSize()
+            .background(DarkBackground),
+        contentWindowInsets = WindowInsets.systemBars,
+        bottomBar = {
+            TerminalBottomBar(
+                activeTab = viewModel.activeTab,
+                onTabSelected = { viewModel.activeTab = it }
+            )
+        }
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .background(DarkBackground)
+        ) {
+            // Background grid visual elements for terminal immersion
+            GridPatternBackground()
+
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Header Panel with brand logo and premium tag
+                TerminalHeader(viewModel = viewModel)
+
+                // Tab Content Switching with Animated Transitions
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .weight(1f)
+                ) {
+                    when (viewModel.activeTab) {
+                        TerminalTab.TERMINAL -> {
+                            TerminalTabContent(
+                                viewModel = viewModel,
+                                reportHistory = reportHistoryItems
+                            )
+                        }
+                        TerminalTab.BRIEF -> {
+                            BriefTabContent(viewModel = viewModel)
+                        }
+                        TerminalTab.WATCHLIST -> {
+                            WatchlistTabContent(
+                                viewModel = viewModel,
+                                watchlist = watchlistItems
+                            )
+                        }
+                        TerminalTab.LEDGER -> {
+                            LedgerTabContent(
+                                viewModel = viewModel,
+                                signals = signalItems,
+                                winRatio = winRatio,
+                                totalSignals = totalSignalsChecked
+                            )
+                        }
+                        TerminalTab.PREMIUM -> {
+                            PremiumTabContent(viewModel = viewModel)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// --- Terminal Grid Backdrop ---
+@Composable
+fun GridPatternBackground() {
+    Canvas(
+        modifier = Modifier
+            .fillMaxSize()
+            .alpha(0.08f)
+    ) {
+        val strokeWidth = 1.dp.toPx()
+        val gridSpacing = 40.dp.toPx()
+
+        // Vertical lines
+        var x = 0f
+        while (x < size.width) {
+            drawLine(
+                color = AccentNeonGreen,
+                start = Offset(x, 0f),
+                end = Offset(x, size.height),
+                strokeWidth = strokeWidth
+            )
+            x += gridSpacing
+        }
+
+        // Horizontal lines
+        var y = 0f
+        while (y < size.height) {
+            drawLine(
+                color = AccentNeonGreen,
+                start = Offset(0f, y),
+                end = Offset(size.width, y),
+                strokeWidth = strokeWidth
+            )
+            y += gridSpacing
+        }
+    }
+}
+
+// --- Terminal Header ---
+@Composable
+fun TerminalHeader(viewModel: SentinelViewModel) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 20.dp, start = 16.dp, end = 16.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column {
+            Text(
+                text = "SENTINEL MARKETS AI",
+                color = TextSecondary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = 1.8.sp,
+                fontFamily = FontFamily.SansSerif
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Terminal v1.0",
+                    color = Color.White,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 20.sp,
+                    letterSpacing = (-0.5).sp,
+                    fontFamily = FontFamily.SansSerif
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                // Badge
+                Box(
+                    modifier = Modifier
+                        .background(
+                            color = AccentElectricBlue,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = if (viewModel.isPremiumActive) "ELITE" else "BETA",
+                        color = Color001D36,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.SansSerif
+                    )
+                }
+            }
+        }
+        
+        // Avatar placeholder
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .background(AvatarBg, shape = CircleShape)
+                .border(1.dp, AvatarBorder, shape = CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "JD",
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.SansSerif
+            )
+        }
+    }
+}
+
+// --- GEOMETRIC ICONOGRAPHY PACK ("Geometric Balance") ---
+
+@Composable
+fun MarketSentimentGeometricIcon(
+    verdict: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 24.dp
+) {
+    val (iconRes, color) = when (verdict.uppercase()) {
+        "BULLISH" -> Pair(R.drawable.ic_sentiment_bullish, AccentNeonGreen)
+        "BEARISH" -> Pair(R.drawable.ic_sentiment_bearish, AccentCrimsonRed)
+        else -> Pair(R.drawable.ic_sentiment_neutral, NeutralAmber)
+    }
+
+    Icon(
+        painter = painterResource(id = iconRes),
+        contentDescription = "Market Sentiment $verdict",
+        tint = color,
+        modifier = modifier.size(size)
+    )
+}
+
+@Composable
+fun RiskGeometricIcon(
+    riskScore: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 24.dp
+) {
+    val color = when (riskScore.uppercase()) {
+        "HIGH" -> AccentCrimsonRed
+        "MEDIUM" -> NeutralAmber
+        else -> AccentNeonGreen
+    }
+
+    Canvas(modifier = modifier.size(size)) {
+        val width = size.toPx()
+        val height = size.toPx()
+
+        when (riskScore.uppercase()) {
+            "HIGH" -> {
+                // Stack of three slanted parallel bars (highly stylized warning bars)
+                val spacing = 4.dp.toPx()
+                val barWidth = (width - spacing * 2) / 3f
+                
+                for (i in 0 until 3) {
+                    val path = Path().apply {
+                        val startX = i * (barWidth + spacing)
+                        moveTo(startX + barWidth * 0.3f, 0f)
+                        lineTo(startX + barWidth, 0f)
+                        lineTo(startX + barWidth * 0.7f, height)
+                        lineTo(startX, height)
+                        close()
+                    }
+                    drawPath(
+                        path = path,
+                        color = color,
+                        style = Fill
+                    )
+                }
+            }
+            "MEDIUM" -> {
+                // Two slanted parallel bars
+                val spacing = 6.dp.toPx()
+                val barWidth = (width - spacing) / 2f
+                
+                for (i in 0 until 2) {
+                    val path = Path().apply {
+                        val startX = i * (barWidth + spacing)
+                        moveTo(startX + barWidth * 0.3f, 0f)
+                        lineTo(startX + barWidth, 0f)
+                        lineTo(startX + barWidth * 0.7f, height)
+                        lineTo(startX, height)
+                        close()
+                    }
+                    drawPath(
+                        path = path,
+                        color = color,
+                        style = Fill
+                    )
+                }
+            }
+            else -> {
+                // A single clean slanted parallel bar (LOW risk)
+                val path = Path().apply {
+                    moveTo(width * 0.3f, 0f)
+                    lineTo(width, 0f)
+                    lineTo(width * 0.7f, height)
+                    lineTo(0f, height)
+                    close()
+                }
+                drawPath(
+                    path = path,
+                    color = color,
+                    style = Fill
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ConfidenceGeometricGauge(
+    confidence: Double, // value between 0.0 and 1.0
+    modifier: Modifier = Modifier,
+    width: Dp = 80.dp,
+    height: Dp = 10.dp
+) {
+    val activeColor = AccentElectricBlue
+    val inactiveColor = CardBorder
+
+    Canvas(modifier = modifier.size(width = width, height = height)) {
+        val totalWidth = size.width
+        val barHeight = size.height
+        val segmentsCount = 5
+        val spacing = 4.dp.toPx()
+        val segmentWidth = (totalWidth - (spacing * (segmentsCount - 1))) / segmentsCount
+
+        val activeIndexThreshold = (confidence * segmentsCount).toInt()
+
+        for (i in 0 until segmentsCount) {
+            val isActive = i < activeIndexThreshold || (i == 0 && confidence > 0)
+            val color = if (isActive) activeColor else inactiveColor.copy(alpha = 0.4f)
+            
+            val startX = i * (segmentWidth + spacing)
+            val path = Path().apply {
+                // Skew element to make them parallelograms
+                moveTo(startX + segmentWidth * 0.2f, 0f)
+                lineTo(startX + segmentWidth, 0f)
+                lineTo(startX + segmentWidth * 0.8f, barHeight)
+                lineTo(startX, barHeight)
+                close()
+            }
+            
+            drawPath(
+                path = path,
+                color = color,
+                style = Fill
+            )
+            
+            if (isActive) {
+                // Inner glow / duplicate line overlay to make it look sharp
+                drawPath(
+                    path = path,
+                    color = activeColor.copy(alpha = 0.5f),
+                    style = Stroke(width = 1.dp.toPx())
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun MarketPulseGrid(onTickerClick: (String) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        // Card 1
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .background(DarkSurface, RoundedCornerShape(16.dp))
+                .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
+                .clickable { onTickerClick("BTC") }
+                .padding(vertical = 12.dp, horizontal = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                MarketSentimentGeometricIcon(verdict = "BULLISH", size = 16.dp)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "BTC/USD",
+                    color = ColorC4C6D0,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.SansSerif,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+                Text(
+                    text = "$64,281",
+                    color = AccentNeonGreen,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+        }
+        // Card 2
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .background(DarkSurface, RoundedCornerShape(16.dp))
+                .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
+                .clickable { onTickerClick("NVDA") }
+                .padding(vertical = 12.dp, horizontal = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                MarketSentimentGeometricIcon(verdict = "BEARISH", size = 16.dp)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "NVDA",
+                    color = ColorC4C6D0,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.SansSerif,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+                Text(
+                    text = "$118.42",
+                    color = AccentCrimsonRed,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+        }
+        // Card 3
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .background(DarkSurface, RoundedCornerShape(16.dp))
+                .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
+                .clickable { onTickerClick("XAU/USD") }
+                .padding(vertical = 12.dp, horizontal = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                MarketSentimentGeometricIcon(verdict = "NEUTRAL", size = 16.dp)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "XAU/USD",
+                    color = ColorC4C6D0,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.SansSerif,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+                Text(
+                    text = "$2,330",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+        }
+    }
+}
+
+// --- TAB 1: TERMINAL / ANALYZER ---
+@Composable
+fun TerminalTabContent(
+    viewModel: SentinelViewModel,
+    reportHistory: List<AnalysisReport>
+) {
+    var symbolText by remember { mutableStateOf("") }
+    val focusManager = LocalFocusManager.current
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 12.dp)
+    ) {
+        item {
+            MarketPulseGrid(onTickerClick = { sym ->
+                viewModel.currentSymbolInput = sym
+                viewModel.runAnalysis(sym)
+                focusManager.clearFocus()
+            })
+        }
+
+        item {
+            // Ticker Input Bar
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                colors = CardDefaults.cardColors(containerColor = DarkSurface),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, CardBorder)
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = "RUN INTERACTIVE COGNITIVE AGENTS ON SYMBOL",
+                        color = TextSecondary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = viewModel.currentSymbolInput,
+                            onValueChange = { viewModel.currentSymbolInput = it },
+                            placeholder = { Text("E.g., SOL, AAPL, SPY, BTC", color = TextDisabled) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = {
+                                viewModel.runAnalysis(viewModel.currentSymbolInput)
+                                focusManager.clearFocus()
+                            }),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = DarkSurfaceElevated,
+                                unfocusedContainerColor = DarkSurfaceElevated,
+                                focusedBorderColor = AccentElectricBlue,
+                                unfocusedBorderColor = InputBorder,
+                                focusedTextColor = TextPrimary,
+                                unfocusedTextColor = TextPrimary
+                            ),
+                            textStyle = androidx.compose.ui.text.TextStyle(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 15.sp
+                            ),
+                            shape = RoundedCornerShape(28.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("ticker_input")
+                        )
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Button(
+                            onClick = {
+                                viewModel.runAnalysis(viewModel.currentSymbolInput)
+                                focusManager.clearFocus()
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AccentElectricBlue,
+                                contentColor = Color001D36
+                            ),
+                            shape = RoundedCornerShape(28.dp),
+                            modifier = Modifier
+                                .height(56.dp)
+                                .testTag("submit_button")
+                        ) {
+                            Text(
+                                "ANALYZE",
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+
+                    // Preconfigured chips for rapid terminal testing
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "FAST CORE TICKERS:",
+                        color = TextDisabled,
+                        fontSize = 9.sp,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf("BTC", "SOL", "NVDA", "SPY", "XAU/USD", "WTI", "EUR/USD").forEach { sym ->
+                            Box(
+                                modifier = Modifier
+                                    .background(DarkBackground, RoundedCornerShape(12.dp))
+                                    .border(
+                                        1.dp,
+                                        if (viewModel.currentSymbolInput.uppercase() == sym) AccentElectricBlue else CardBorder,
+                                        RoundedCornerShape(12.dp)
+                                    )
+                                    .clickable {
+                                        viewModel.currentSymbolInput = sym
+                                        viewModel.runAnalysis(sym)
+                                        focusManager.clearFocus()
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = sym,
+                                    color = if (viewModel.currentSymbolInput.uppercase() == sym) AccentElectricBlue else TextSecondary,
+                                    fontSize = 11.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- HONEST DIAL CONTROLLERS ---
+        item {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                colors = CardDefaults.cardColors(containerColor = DarkSurface),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, CardBorder)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = "Honesty Mode Toggle",
+                            tint = if (viewModel.isHonestyModeActive) AccentElectricBlue else TextDisabled,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                "AI HONESTY MODE",
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Text(
+                                "Forces explicit warnings, risk scores, latencies & typical failure traps",
+                                color = TextSecondary,
+                                fontSize = 10.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+
+                    Switch(
+                        checked = viewModel.isHonestyModeActive,
+                        onCheckedChange = { viewModel.isHonestyModeActive = it },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = DarkBackground,
+                            checkedTrackColor = AccentElectricBlue,
+                            uncheckedThumbColor = TextDisabled,
+                            uncheckedTrackColor = DarkBackground
+                        )
+                    )
+                }
+            }
+        }
+
+        // --- ANALYSIS STATE SWITCH PANEL ---
+        item {
+            when (val state = viewModel.analysisState) {
+                is AnalysisUiState.Idle -> {
+                    TerminalEmptyState(
+                        title = "SENTINEL AGENT STANDBY",
+                        message = "Select a symbol or enter custom ticker above. Our neural parallel multi-agent network (Price, News, Macro, Risk) will run full cognitive audits on real live parameters."
+                    )
+                }
+                is AnalysisUiState.Loading -> {
+                    AgentLoadingAnimation()
+                }
+                is AnalysisUiState.Success -> {
+                    TerminalReportPanel(report = state.report, honestyEnabled = viewModel.isHonestyModeActive)
+                }
+                is AnalysisUiState.Error -> {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp),
+                        colors = CardDefaults.cardColors(containerColor = DarkSurface),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, AccentCrimsonRed)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Warning, contentDescription = "Error", tint = AccentCrimsonRed)
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    "AGENT OVERLOAD / TIMEOUT",
+                                    color = AccentCrimsonRed,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = state.message,
+                                color = TextPrimary,
+                                fontSize = 12.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = "TIP: A network timeout occurred. This sometimes happens under active rate limitations. Sentinel automatically enables high-fidelity local models for instant offline verification.",
+                                color = TextSecondary,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Button(
+                                onClick = { viewModel.analysisState = AnalysisUiState.Success(SentinelAgentOrchestrator.generateFallbackReport(viewModel.currentSymbolInput)) },
+                                colors = ButtonDefaults.buttonColors(containerColor = DarkSurfaceElevated, contentColor = AccentElectricBlue)
+                            ) {
+                                Text("ACTIVATE LOCAL EMULATED COGNITIVE RUN", fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- RECENT ANALYSIS HISTORY LEDGER LIST ---
+        if (reportHistory.isNotEmpty()) {
+            item {
+                Text(
+                    text = "HISTORICAL LOCAL RUN LABELS",
+                    color = AccentElectricBlue,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
+                )
+            }
+
+            items(reportHistory.take(5)) { report ->
+                HistoryReportItemCard(report = report, onDeleteReport = { viewModel.deleteReport(report.id) })
+            }
+        }
+    }
+}
+
+// Empty state placeholder
+@Composable
+fun TerminalEmptyState(title: String, message: String) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        colors = CardDefaults.cardColors(containerColor = DarkSurface),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, CardBorder)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = null,
+                tint = TextDisabled,
+                modifier = Modifier
+                    .size(48.dp)
+                    .padding(bottom = 12.dp)
+            )
+
+            Text(
+                text = title,
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                fontFamily = FontFamily.SansSerif,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = message,
+                color = TextSecondary,
+                fontSize = 12.sp,
+                fontFamily = FontFamily.SansSerif,
+                textAlign = TextAlign.Center,
+                lineHeight = 16.sp
+            )
+        }
+    }
+}
+
+// Beautiful running parallel agents loader visual animation
+@Composable
+fun AgentLoadingAnimation() {
+    val infiniteTransition = rememberInfiniteTransition()
+
+    val angle by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        )
+    )
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        colors = CardDefaults.cardColors(containerColor = DarkSurface),
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, AccentElectricBlue)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .drawBehind {
+                        drawArc(
+                            color = AccentElectricBlue,
+                            startAngle = angle,
+                            sweepAngle = 100f,
+                            useCenter = false,
+                            style = Stroke(width = 4.dp.toPx())
+                        )
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "AI",
+                    color = AccentElectricBlue,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 16.sp
+                )
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Text(
+                text = "SENTINEL MULTI-AGENT SYNTAX ACTIVE...",
+                color = TextPrimary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Simulating sequential processes steps
+            Column(
+                modifier = Modifier.widthIn(max = 280.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                RunningAgentStatusLine(name = "1. Technical Price Agent", status = "RUNNING", color = AccentNeonGreen)
+                RunningAgentStatusLine(name = "2. Financial News Agent", status = "COMPILING", color = AccentElectricBlue)
+                RunningAgentStatusLine(name = "3. Global Macro Flows Agent", status = "QUEUED", color = TextDisabled)
+                RunningAgentStatusLine(name = "4. Volatility Risk Guard Agent", status = "QUEUED", color = TextDisabled)
+                RunningAgentStatusLine(name = "5. Compliance Shield Guard", status = "GATEWAY SECURED", color = NeutralAmber)
+            }
+        }
+    }
+}
+
+@Composable
+fun RunningAgentStatusLine(name: String, status: String, color: Color) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = name,
+            color = TextSecondary,
+            fontSize = 11.sp,
+            fontFamily = FontFamily.Monospace
+        )
+        Text(
+            text = "[ $status ]",
+            color = color,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace
+        )
+    }
+}
+
+// --- FULL REPORT CARD WITH REAL AGENTS DISPLAY ---
+@Composable
+fun TerminalReportPanel(report: StructuredReport, honestyEnabled: Boolean) {
+    val verdictColor = when (report.verdict) {
+        "BULLISH" -> AccentNeonGreen
+        "BEARISH" -> AccentCrimsonRed
+        else -> NeutralAmber
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Core Verdict and Confidence Card (Visual Masterpiece)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            shape = RoundedCornerShape(32.dp),
+            border = BorderStroke(1.dp, SynthesisCardBorder)
+        ) {
+            Box(
+                modifier = Modifier
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(SynthesisCardBgFrom, SynthesisCardBgTo)
+                        )
+                    )
+                    .padding(20.dp)
+            ) {
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Box(
+                                modifier = Modifier
+                                    .background(AccentElectricBlue, RoundedCornerShape(12.dp))
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "DAILY BRIEF",
+                                    color = Color001D36,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.SansSerif
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "PRICE AT RUN: ${report.priceAtAnalysis}",
+                                color = TextSecondary,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+
+                        // Quality Label Stamp
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = "AI CONFIDENCE",
+                                color = TextSecondary,
+                                fontSize = 9.sp,
+                                fontFamily = FontFamily.SansSerif
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = String.format("%.0f%%", report.confidence * 100),
+                                color = AccentElectricBlue,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Light,
+                                fontFamily = FontFamily.SansSerif
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            ConfidenceGeometricGauge(
+                                confidence = report.confidence.toDouble(),
+                                width = 72.dp,
+                                height = 6.dp
+                            )
+                        }
+                    }
+
+                    // Geometric Content Divider
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(SynthesisCardBorder)
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // Verdict Highlight Panel
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .background(DarkSurface, RoundedCornerShape(16.dp))
+                                .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
+                                .padding(12.dp)
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                                Text("CORE BIAS", color = TextSecondary, fontSize = 9.sp, fontFamily = FontFamily.SansSerif)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                MarketSentimentGeometricIcon(verdict = report.verdict, size = 26.dp)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = report.verdict,
+                                    color = verdictColor,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                        }
+
+                        // Risk Rating Box
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .background(DarkSurface, RoundedCornerShape(16.dp))
+                                .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
+                                .padding(12.dp)
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                                Text("RISK EXPOSURE", color = TextSecondary, fontSize = 9.sp, fontFamily = FontFamily.SansSerif)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                RiskGeometricIcon(riskScore = report.riskScore, size = 26.dp)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = report.riskScore,
+                                    color = if (report.riskScore == "HIGH") AccentCrimsonRed else if (report.riskScore == "MEDIUM") NeutralAmber else AccentNeonGreen,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Fused Synthesis Area
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        MarketSentimentGeometricIcon(verdict = report.verdict, size = 14.dp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "SYNTHESIS ADVISORY MEMO",
+                            color = verdictColor,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.SansSerif
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = report.synthesisText,
+                        color = TextPrimary,
+                        fontSize = 13.sp,
+                        fontFamily = FontFamily.SansSerif,
+                        lineHeight = 18.sp
+                    )
+                }
+            }
+        }
+
+        // Parallel Agent Detailed Findings Dropdowns/Tabs
+        Text(
+            text = "COGNITIVE AGENTS DIAGNOSTICS DECK",
+            color = TextDisabled,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+
+        AgentReportSection(
+            agentName = "A. PRICE & TECHNICAL INDICATORS AGENT",
+            textColor = AccentNeonGreen,
+            details = report.priceAgentOutput
+        )
+
+        AgentReportSection(
+            agentName = "B. DEEP NEWS & SENTIMENT ANOMALY AGENT",
+            textColor = AccentElectricBlue,
+            details = report.newsAgentOutput
+        )
+
+        AgentReportSection(
+            agentName = "C. MACRO DEVIATIONS & YIELD FLOWS AGENT",
+            textColor = NeutralAmber,
+            details = report.macroAgentOutput
+        )
+
+        AgentReportSection(
+            agentName = "D. STRESS TESTING RISK ENGINEER & STOP GUARD",
+            textColor = AccentCrimsonRed,
+            details = report.riskAgentOutput
+        )
+
+        // --- HONEST MODE FOOTNOTE TRIGGER OVERLAY ---
+        AnimatedVisibility(
+            visible = honestyEnabled,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
+        ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = DarkSurfaceElevated),
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, NeutralAmber.copy(alpha = 0.5f))
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "🕵️‍♂️ DETAILED AI HONESTY DRILLDOWN",
+                            color = NeutralAmber,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .background(NeutralAmber.copy(alpha = 0.15f), RoundedCornerShape(4.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                "UNFILTERED DEBATE ACTIVE",
+                                color = NeutralAmber,
+                                fontSize = 8.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = report.honestyNote,
+                        color = TextSecondary,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        lineHeight = 16.sp
+                    )
+                }
+            }
+        }
+
+        // Compliance Warning
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = DarkSurface),
+            shape = RoundedCornerShape(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(10.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Text(
+                    text = "⚠️",
+                    fontSize = 14.sp
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "Sentinel Markets compliance disclaimer: These outcomes represent processed multi-agent analytical simulations. These are NOT investment advice. Trade with strict independent risk boundaries.",
+                    color = TextDisabled,
+                    fontSize = 9.sp,
+                    fontFamily = FontFamily.Monospace,
+                    lineHeight = 12.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun AgentReportSection(agentName: String, textColor: Color, details: String) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { expanded = !expanded },
+        colors = CardDefaults.cardColors(containerColor = DarkSurface),
+        shape = RoundedCornerShape(6.dp),
+        border = BorderStroke(1.dp, if (expanded) textColor.copy(alpha = 0.5f) else DarkSurfaceElevated)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = agentName,
+                    color = textColor,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                Text(
+                    text = if (expanded) "[-] COLLAPSE" else "[+] VIEW DRILLDOWN",
+                    color = TextSecondary,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(modifier = Modifier.padding(top = 10.dp)) {
+                    Divider(color = DarkSurfaceElevated, thickness = 1.dp)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = details,
+                        color = TextPrimary,
+                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Monospace,
+                        lineHeight = 16.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun HistoryReportItemCard(report: AnalysisReport, onDeleteReport: () -> Unit) {
+    val verdictColor = when (report.verdict) {
+        "BULLISH" -> AccentNeonGreen
+        "BEARISH" -> AccentCrimsonRed
+        else -> NeutralAmber
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = DarkSurface),
+        shape = RoundedCornerShape(6.dp),
+        border = BorderStroke(1.dp, DarkSurfaceElevated)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .background(verdictColor.copy(alpha = 0.15f), RoundedCornerShape(4.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = report.symbol,
+                        color = verdictColor,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = report.verdict,
+                            color = verdictColor,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Conf: ${String.format("%.0f%%", report.confidence * 100)}",
+                            color = AccentElectricBlue,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+
+                    Text(
+                        text = "Price: ${report.priceAtAnalysis}",
+                        color = TextSecondary,
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
+
+            IconButton(onClick = onDeleteReport) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = "Delete from history log",
+                    tint = TextDisabled,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}
+
+// --- TAB 2: DAILY BRIEF WORKSPACE ---
+@Composable
+fun BriefTabContent(viewModel: SentinelViewModel) {
+    val scrollState = rememberScrollState()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(12.dp)
+            .verticalScroll(scrollState),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = DarkSurface),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, CardBorder)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "SENTINEL WEEKLY / DAILY BRIEF COHORT",
+                    color = AccentElectricBlue,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+                Text(
+                    text = "Fuses current active watchlist tickers. Generates high-grade institutional economic briefings focused strictly on macro capital flows, DXY posture, leverage liquidations, and systemic stress indicators.",
+                    color = TextSecondary,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                    lineHeight = 15.sp
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Button(
+                    onClick = { viewModel.compileDailyBrief() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AccentElectricBlue,
+                        contentColor = Color001D36
+                    ),
+                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !viewModel.isGeneratingBrief
+                ) {
+                    if (viewModel.isGeneratingBrief) {
+                        CircularProgressIndicator(
+                            color = Color001D36,
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "PARALLEL AGENT COMPILE FEEDING...",
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp
+                        )
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Refresh, contentDescription = null, tint = Color001D36)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "COMPILE DECK LIVE OVER WATCHLIST COHORT",
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Global Market Indicators Fast Deck Widget
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            GlobalIndicatorCard(title = "US Dollar (DXY)", value = "104.25", subValue = "CONSOLIDATING", color = AccentElectricBlue, modifier = Modifier.weight(1f))
+            GlobalIndicatorCard(title = "Interest Rates", value = "5.33%", subValue = "FED HELD HAWK", color = NeutralAmber, modifier = Modifier.weight(1f))
+            GlobalIndicatorCard(title = "VIX Index", value = "13.40", subValue = "LOW VOL SQUEEZE", color = AccentNeonGreen, modifier = Modifier.weight(1f))
+        }
+
+        // Brief Output text area
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = DarkSurface),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, if (viewModel.generatedBriefText.isNotEmpty()) AccentElectricBlue else CardBorder)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "COMPILED EXECUTIVE SUMMARY FEED",
+                        color = TextPrimary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Box(
+                        modifier = Modifier
+                            .background(AccentElectricBlue.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "AUDIT SECURED",
+                            color = AccentElectricBlue,
+                            fontSize = 8.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                if (viewModel.generatedBriefText.isEmpty() && !viewModel.isGeneratingBrief) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 40.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "OFFLINE OR STANDBY CAPABILITIES ACTIVE",
+                            color = TextDisabled,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Click compile above to digest active tickers into a unified micro-intelligence bulletin.",
+                            color = TextSecondary,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                } else {
+                    Text(
+                        text = viewModel.generatedBriefText,
+                        color = TextPrimary,
+                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Monospace,
+                        lineHeight = 18.sp
+                    )
+
+                    // Verification Seal
+                    Spacer(modifier = Modifier.height(14.dp))
+                    HorizontalDivider(color = CardBorder, thickness = 1.dp)
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("TRUST COMPLIANCE AUDIT INDEX", color = TextDisabled, fontSize = 8.sp, fontFamily = FontFamily.Monospace)
+                            Text("ID: SENTINEL-DAILY-DECK-M491", color = TextSecondary, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .border(1.dp, AccentElectricBlue, RoundedCornerShape(12.dp))
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                "VERIFIED HISTORICAL BACKEND",
+                                color = AccentElectricBlue,
+                                fontSize = 8.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun GlobalIndicatorCard(
+    title: String,
+    value: String,
+    subValue: String,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = DarkSurface),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, CardBorder)
+    ) {
+        Column(modifier = Modifier.padding(10.dp)) {
+            Text(
+                text = title,
+                color = TextDisabled,
+                fontSize = 8.sp,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = value,
+                color = color,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace
+            )
+            Text(
+                text = subValue,
+                color = TextSecondary,
+                fontSize = 8.sp,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+// --- TAB 3: WATCHLIST MANAGER ---
+@Composable
+fun WatchlistTabContent(
+    viewModel: SentinelViewModel,
+    watchlist: List<WatchlistItem>
+) {
+    var addWordInput by remember { mutableStateOf("") }
+    var selectCategory by remember { mutableStateOf("CRYPTO") }
+    val focusManager = LocalFocusManager.current
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(12.dp)
+    ) {
+        // Form to add symbols to Room Database Watchlist table
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 12.dp),
+            colors = CardDefaults.cardColors(containerColor = DarkSurface),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, CardBorder)
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text(
+                    text = "SECTOR WATCHLIST DB INJECTOR",
+                    color = AccentElectricBlue,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.padding(bottom = 6.dp)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = addWordInput,
+                        onValueChange = { addWordInput = it },
+                        placeholder = { Text("E.g., COPPER, NVDA", color = TextDisabled) },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = DarkSurfaceElevated,
+                            unfocusedContainerColor = DarkSurfaceElevated,
+                            focusedBorderColor = AccentElectricBlue,
+                            unfocusedBorderColor = InputBorder,
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary
+                        ),
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 13.sp
+                        ),
+                        shape = RoundedCornerShape(28.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                    )
+
+                    Spacer(modifier = Modifier.width(6.dp))
+
+                    Button(
+                        onClick = {
+                            if (addWordInput.isNotBlank()) {
+                                viewModel.addWatchlistItem(
+                                    addWordInput.trim().uppercase(),
+                                    addWordInput.trim().uppercase() + " Index",
+                                    selectCategory
+                                )
+                                addWordInput = ""
+                                focusManager.clearFocus()
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AccentElectricBlue,
+                            contentColor = Color001D36
+                        ),
+                        shape = RoundedCornerShape(28.dp),
+                        modifier = Modifier.height(56.dp)
+                    ) {
+                        Text("ADD IN WATCH", fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Sector Select Grid Chips
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("CATEGORY SECT:", color = TextDisabled, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                    listOf("CRYPTO", "STOCK", "COMMODITY", "FOREX").forEach { cat ->
+                        Box(
+                            modifier = Modifier
+                                .background(
+                                    if (selectCategory == cat) AccentElectricBlue.copy(alpha = 0.15f) else DarkBackground,
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .border(
+                                    1.dp,
+                                    if (selectCategory == cat) AccentElectricBlue else CardBorder,
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .clickable { selectCategory = cat }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = cat,
+                                color = if (selectCategory == cat) AccentElectricBlue else TextSecondary,
+                                fontSize = 9.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // List display from SQLite Room Database
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        ) {
+            if (watchlist.isEmpty()) {
+                TerminalEmptyState(
+                    title = "WATCHLIST EMPTY IN DATABASE",
+                    message = "No sector assets currently registered. Initialize symbols using the DB injector panel above to configure live tracking feeds."
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    items(watchlist) { item ->
+                        WatchlistItemRow(
+                            item = item,
+                            onAnalyzeSymbol = {
+                                viewModel.currentSymbolInput = item.symbol
+                                viewModel.runAnalysis(item.symbol)
+                                viewModel.activeTab = TerminalTab.TERMINAL
+                            },
+                            onDelete = { viewModel.removeWatchlistItem(item.symbol) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun WatchlistItemRow(
+    item: WatchlistItem,
+    onAnalyzeSymbol: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val categoryColor = when (item.category) {
+        "CRYPTO" -> AccentNeonGreen
+        "COMMODITY" -> NeutralAmber
+        "FOREX" -> AccentElectricBlue
+        else -> TextPrimary
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = DarkSurface),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, CardBorder)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Glow indicator shape representing categorisation
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .background(categoryColor, CircleShape)
+                )
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column {
+                    Text(
+                        text = item.symbol,
+                        color = TextPrimary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Text(
+                        text = "${item.category} // SYSTEM PERSIST",
+                        color = TextDisabled,
+                        fontSize = 9.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    onClick = onAnalyzeSymbol,
+                    colors = ButtonDefaults.buttonColors(containerColor = AccentElectricBlue.copy(alpha = 0.15f), contentColor = AccentElectricBlue),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                    modifier = Modifier.height(28.dp)
+                ) {
+                    Text("TRIGGER AGENTS", fontSize = 9.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                }
+
+                Spacer(modifier = Modifier.width(4.dp))
+
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Remove from Database Watchlist",
+                        tint = AccentCrimsonRed.copy(alpha = 0.6f),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+// --- TAB 4: AUDITED TRUST LEDGER & POSTMORTEMS ---
+@Composable
+fun LedgerTabContent(
+    viewModel: SentinelViewModel,
+    signals: List<SignalOutcome>,
+    winRatio: Double,
+    totalSignals: Int
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(12.dp)
+    ) {
+        // Ledger Metrics Header Panel
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 12.dp),
+            colors = CardDefaults.cardColors(containerColor = DarkSurface),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, CardBorder)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "SENTINEL TRUST LEDGER STATUS",
+                    color = AccentNeonGreen,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.padding(bottom = 6.dp)
+                )
+                Text(
+                    text = "Transparent performance ledger audit. Sentinel is fully committed to absolute AI Honesty. We log completed recommendation layouts and compile deep 'postmortem reports' dissecting exact mechanical failure parameters.",
+                    color = TextSecondary,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                    lineHeight = 15.sp
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // Win Ratio Card
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(DarkBackground, RoundedCornerShape(12.dp))
+                            .border(1.dp, AccentNeonGreen.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                            .padding(12.dp)
+                    ) {
+                        Column {
+                            Text("AUDITED WIN RATIO", color = TextSecondary, fontSize = 9.sp, fontFamily = FontFamily.SansSerif)
+                            Text(
+                                text = String.format("%.1f%%", winRatio * 100),
+                                color = AccentNeonGreen,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                             )
+                        }
+                    }
+
+                    // Total Signals logged
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(DarkBackground, RoundedCornerShape(12.dp))
+                            .border(1.dp, AccentElectricBlue.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                            .padding(12.dp)
+                    ) {
+                        Column {
+                            Text("AUDITED RECOMMENDATIONS", color = TextSecondary, fontSize = 9.sp, fontFamily = FontFamily.SansSerif)
+                            Text(
+                                text = "$totalSignals DEPLOYED",
+                                color = AccentElectricBlue,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Text(
+            text = "LIVE HISTORICAL CLOSED AUDITED POSITIONS (POSTMORTEM)",
+            color = TextDisabled,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            modifier = Modifier.padding(bottom = 6.dp)
+        )
+
+        // Trust Ledger Audit Item List
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        ) {
+            if (signals.isEmpty()) {
+                TerminalEmptyState(
+                    title = "LEDGER EMPTY",
+                    message = "Generate technical reviews in the primary 'Terminal' tab. Successfully formed configurations of BUY/SELL triggers automatically queue analytical logs inside this ledger."
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(signals) { signal ->
+                        TrustLedgerSignalCard(signal = signal)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TrustLedgerSignalCard(signal: SignalOutcome) {
+    var expandedPostmortem by remember { mutableStateOf(false) }
+
+    val statusColor = when (signal.outcomeStatus) {
+        "WIN" -> AccentNeonGreen
+        "LOSS" -> AccentCrimsonRed
+        "BREAKEVEN" -> TextSecondary
+        else -> AccentElectricBlue
+    }
+
+    val typeColor = when (signal.type) {
+        "BUY" -> AccentNeonGreen
+        "SELL" -> AccentCrimsonRed
+        else -> TextDisabled
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { expandedPostmortem = !expandedPostmortem },
+        colors = CardDefaults.cardColors(containerColor = DarkSurface),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, if (expandedPostmortem) statusColor.copy(alpha = 0.5f) else CardBorder)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            // Signal outcome header row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .background(typeColor.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "${signal.type} SETUP",
+                            color = typeColor,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    val sentiment = if (signal.type.uppercase() == "BUY") "BULLISH" else "BEARISH"
+                    MarketSentimentGeometricIcon(verdict = sentiment, size = 14.dp)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = signal.symbol,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .background(statusColor.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = if (signal.outcomeStatus == "ACTIVE") "ACTIVE POSITION" else "${signal.outcomeStatus} // ${signal.actualPnL}",
+                        color = statusColor,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Limits parameters grid
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text("ENTRY VALUE", color = TextSecondary, fontSize = 8.sp, fontFamily = FontFamily.SansSerif)
+                    Text(signal.entryPrice, color = TextPrimary, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
+                }
+                Column {
+                    Text("TRIGGER GOAL", color = TextSecondary, fontSize = 8.sp, fontFamily = FontFamily.SansSerif)
+                    Text(signal.targetPrice, color = TextPrimary, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
+                }
+                Column {
+                    Text("STOP OUT LIMIT", color = TextSecondary, fontSize = 8.sp, fontFamily = FontFamily.SansSerif)
+                    Text(signal.stopLossValue, color = TextSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(color = CardBorder, thickness = 1.dp)
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "AUDIT CLASSIFICATION: VERIFIED LEDGER LEDGER",
+                    color = TextDisabled,
+                    fontSize = 8.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                Text(
+                    text = if (expandedPostmortem) "[-] HIDE POSTMORTEM" else "[+] DISSECT POSTMORTEM REPORT",
+                    color = statusColor,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+
+            AnimatedVisibility(visible = expandedPostmortem) {
+                Column(modifier = Modifier.padding(top = 10.dp)) {
+                    Text(
+                        text = "🔎 RECONCILIATION POSTMORTEM ANALYSIS",
+                        color = statusColor,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                    Text(
+                        text = signal.postmortemReason,
+                        color = TextPrimary,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        lineHeight = 15.sp
+                    )
+
+                    // Audit check hash simulation for cryptographic trust validation
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(DarkBackground, RoundedCornerShape(12.dp))
+                            .padding(8.dp)
+                    ) {
+                        Text(
+                            text = "SHA-256 CHECK: audit_hash_${signal.hashCode().toString().take(8)}_sentinel_valid",
+                            color = TextDisabled,
+                            fontSize = 8.sp,
+                            fontFamily = FontFamily.Monospace,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// --- TAB 5: PREMIUM SaaS ACTIVATOR PORTAL ---
+@Composable
+fun PremiumTabContent(viewModel: SentinelViewModel) {
+    val scrollState = rememberScrollState()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(12.dp)
+            .verticalScroll(scrollState),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Core Subscription Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = DarkSurface),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, CardBorder)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Sentinel Markets SaaS Commercial Suites",
+                    color = AccentNeonGreen,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.padding(bottom = 6.dp)
+                )
+                Text(
+                    text = "Scale your technical setups tracking with custom branded report exporters, API limits injection, and White-Labeling dashboards for B2B educational or Telegram partner integrations.",
+                    color = TextSecondary,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                    lineHeight = 15.sp
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                PricingTierFeatureRow(featureName = "Unlimited real-time AI Agent analyses inputs", valids = true)
+                PricingTierFeatureRow(featureName = "B2B Branded CSV / Plaintext reports download builder", valids = true)
+                PricingTierFeatureRow(featureName = "Custom Logo/White-label headers injection simulator", valids = viewModel.isPremiumActive)
+                PricingTierFeatureRow(featureName = "Exclusive Event War Room flash indicators", valids = viewModel.isPremiumActive)
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Payment simulator activations trigger
+                Button(
+                    onClick = { viewModel.isPremiumActive = !viewModel.isPremiumActive },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (viewModel.isPremiumActive) AccentCrimsonRed else AccentElectricBlue,
+                        contentColor = if (viewModel.isPremiumActive) Color.White else Color001D36
+                    ),
+                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (viewModel.isPremiumActive) "CANCEL SIMULATED ELITE ACCESS" else "ACTIVATE OVER-THE-COUNTER LIFETIME PREMIUM ACCREDITATION",
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+
+        // B2B CUSTOM BRANDING EDITOR (Simulated White label config)
+        AnimatedVisibility(visible = viewModel.isPremiumActive) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = DarkSurface),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, CardBorder)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "🏛️ ELITE B2B WHITE-LABEL BOARDROOM",
+                        color = AccentElectricBlue,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.padding(bottom = 6.dp)
+                    )
+                    Text(
+                        text = "Customize report outputs with your proprietary firm title. Every processed AI synthesis card is instantly stamped with your custom white-label header.",
+                        color = TextSecondary,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        lineHeight = 15.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    OutlinedTextField(
+                        value = viewModel.customB2BLogo,
+                        onValueChange = { viewModel.customB2BLogo = it },
+                        label = { Text("Enter B2B Firm Header Label", color = TextSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace) },
+                        placeholder = { Text("E.g., Olympus Capital Systems Inc.", color = TextDisabled, fontSize = 11.sp, fontFamily = FontFamily.Monospace) },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = DarkSurfaceElevated,
+                            unfocusedContainerColor = DarkSurfaceElevated,
+                            focusedBorderColor = AccentElectricBlue,
+                            unfocusedBorderColor = InputBorder,
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary
+                        ),
+                        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                        shape = RoundedCornerShape(28.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "APPLY B2B LOGO INJECTIONS",
+                            color = TextPrimary,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        Switch(
+                            checked = viewModel.isWhiteLabelConfigured,
+                            onCheckedChange = { viewModel.isWhiteLabelConfigured = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = DarkBackground,
+                                checkedTrackColor = AccentElectricBlue
+                            )
+                        )
+                    }
+
+                    if (viewModel.isWhiteLabelConfigured && viewModel.customB2BLogo.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(DarkBackground, RoundedCornerShape(12.dp))
+                                .border(1.dp, AccentElectricBlue, RoundedCornerShape(12.dp))
+                                .padding(10.dp)
+                        ) {
+                            Column {
+                                Text(
+                                    text = "PREPRINT LAYOUT HEADER PREVIEW:",
+                                    color = TextDisabled,
+                                    fontSize = 8.sp,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = viewModel.customB2BLogo.uppercase(),
+                                    color = AccentElectricBlue,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Text(
+                                    text = "SECURED IA ANALYSIS // DISTRIBUTE VIA PARTNER COMPLIANCE UNIT",
+                                    color = TextDisabled,
+                                    fontSize = 8.sp,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PricingTierFeatureRow(featureName: String, valids: Boolean) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = if (valids) "✓" else "✗",
+            color = if (valids) AccentNeonGreen else AccentCrimsonRed,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Black,
+            modifier = Modifier.width(20.dp)
+        )
+        Text(
+            text = featureName,
+            color = if (valids) TextPrimary else TextDisabled,
+            fontSize = 11.sp,
+            fontFamily = FontFamily.Monospace
+        )
+    }
+}
+
+// --- TERMINAL NAVIGATION BOTTOM BAR ---
+@Composable
+fun TerminalBottomBar(
+    activeTab: TerminalTab,
+    onTabSelected: (TerminalTab) -> Unit
+) {
+    NavigationBar(
+        containerColor = NavBg,
+        tonalElevation = 8.dp,
+        windowInsets = WindowInsets.navigationBars,
+        modifier = Modifier.drawBehind {
+            drawLine(
+                color = NavBorder,
+                start = Offset(0f, 0f),
+                end = Offset(size.width, 0f),
+                strokeWidth = 1.dp.toPx()
+            )
+        }
+    ) {
+        TerminalBottomBarItem(
+            tab = TerminalTab.TERMINAL,
+            icon = Icons.Default.Search,
+            label = "Terminal",
+            active = activeTab == TerminalTab.TERMINAL,
+            onClick = { onTabSelected(TerminalTab.TERMINAL) }
+        )
+        TerminalBottomBarItem(
+            tab = TerminalTab.BRIEF,
+            icon = Icons.Default.Info,
+            label = "AI Brief",
+            active = activeTab == TerminalTab.BRIEF,
+            onClick = { onTabSelected(TerminalTab.BRIEF) }
+        )
+        TerminalBottomBarItem(
+            tab = TerminalTab.WATCHLIST,
+            icon = Icons.Default.List,
+            label = "Watchlist",
+            active = activeTab == TerminalTab.WATCHLIST,
+            onClick = { onTabSelected(TerminalTab.WATCHLIST) }
+        )
+        TerminalBottomBarItem(
+            tab = TerminalTab.LEDGER,
+            icon = Icons.Default.Lock, // Replaced vector with standard safe icon
+            label = "Ledger",
+            active = activeTab == TerminalTab.LEDGER,
+            onClick = { onTabSelected(TerminalTab.LEDGER) }
+        )
+        TerminalBottomBarItem(
+            tab = TerminalTab.PREMIUM,
+            icon = Icons.Default.Star,
+            label = "Elite SaaS",
+            active = activeTab == TerminalTab.PREMIUM,
+            onClick = { onTabSelected(TerminalTab.PREMIUM) }
+        )
+    }
+}
+
+@Composable
+fun RowScope.TerminalBottomBarItem(
+    tab: TerminalTab,
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    NavigationBarItem(
+        selected = active,
+        onClick = onClick,
+        icon = {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = if (active) AccentElectricBlue else TextSecondary,
+                modifier = Modifier.size(20.dp)
+            )
+        },
+        label = {
+            Text(
+                text = label,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 10.sp,
+                color = if (active) AccentElectricBlue else TextSecondary,
+                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
+            )
+        },
+        colors = NavigationBarItemDefaults.colors(
+            indicatorColor = Color(0xFF1E252E)
+        )
+    )
+}

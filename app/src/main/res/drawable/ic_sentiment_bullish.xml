@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Outer sharp geometric triangle outline -->
+    <path
+        android:pathData="M12,3 L22,20 L2,20 Z"
+        android:strokeWidth="1.5"
+        android:strokeColor="#FFFFFF"
+        android:fillColor="#15FFFFFF"/>
+    <!-- Nested core acute triangle -->
+    <path
+        android:pathData="M12,10 L17,18 L7,18 Z"
+        android:fillColor="#FFFFFF"/>
+</vector>
