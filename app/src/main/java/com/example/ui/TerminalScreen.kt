@@ -12,6 +12,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -51,6 +55,15 @@ import com.example.ui.theme.*
 
 import com.example.R
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import kotlinx.coroutines.delay
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+import androidx.compose.ui.unit.IntOffset
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -237,24 +250,274 @@ fun TerminalHeader(viewModel: SentinelViewModel) {
 
 // --- GEOMETRIC ICONOGRAPHY PACK ("Geometric Balance") ---
 
+class SkewedGeometricShape(
+    val skewAmountDp: Dp = 8.dp,
+    val cutCorners: Boolean = true
+) : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density
+    ): Outline {
+        val skewPx = with(density) { skewAmountDp.toPx() }
+        val path = Path().apply {
+            if (cutCorners) {
+                // Futuristic sharp cut-corner style matching the geometric balance design
+                moveTo(skewPx, 0f)
+                lineTo(size.width - skewPx, 0f)
+                lineTo(size.width, skewPx)
+                lineTo(size.width, size.height - skewPx)
+                lineTo(size.width - skewPx, size.height)
+                lineTo(skewPx, size.height)
+                lineTo(0f, size.height - skewPx)
+                lineTo(0f, skewPx)
+            } else {
+                // Custom asymmetric slanted parallelogram shape
+                moveTo(skewPx, 0f)
+                lineTo(size.width, 0f)
+                lineTo(size.width - skewPx, size.height)
+                lineTo(0f, size.height)
+            }
+            close()
+        }
+        return Outline.Generic(path)
+    }
+}
+
+@Composable
+fun SkewedContainer(
+    modifier: Modifier = Modifier,
+    skewAmountDp: Dp = 8.dp,
+    cutCorners: Boolean = true,
+    borderWidth: Dp = 1.dp,
+    borderColor: Color = CardBorder,
+    backgroundColor: Color = DarkSurface,
+    animateEntrance: Boolean = true,
+    animationDelay: Int = 0,
+    onClick: (() -> Unit)? = null,
+    useDiagonalAlternatingBlocks: Boolean = false,
+    isOddIndex: Boolean = false,
+    alternateColor: Color = Color(0xFF23252E),
+    content: @Composable BoxScope.() -> Unit
+) {
+    val entranceProgress = remember { Animatable(if (animateEntrance) 0f else 1f) }
+    if (animateEntrance) {
+        LaunchedEffect(Unit) {
+            if (animationDelay > 0) {
+                delay(animationDelay.toLong())
+            }
+            entranceProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessLow
+                )
+            )
+        }
+    }
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    // 1. Interactive scale responsiveness (subtle click squash)
+    val interactionScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.95f else 1.0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "pressScale"
+    )
+
+    // 2. Interactive cyber border highlight on touch
+    val animatedBorderColor by animateColorAsState(
+        targetValue = if (isPressed) AccentNeonGreen else borderColor,
+        animationSpec = tween(150),
+        label = "borderColor"
+    )
+
+    // 3. Dynamic geometric skew shift: flattens slightly to show pliability
+    val interactiveSkewShift by animateDpAsState(
+        targetValue = if (isPressed) (skewAmountDp * 0.4f) else 0.dp,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium),
+        label = "skewShift"
+    )
+
+    // Aggregate motion combinations
+    val finalScale = (0.92f + 0.08f * entranceProgress.value) * interactionScale
+    val finalAlpha = entranceProgress.value
+    val currentSkew = (skewAmountDp * (2.0f - entranceProgress.value)) - interactiveSkewShift
+
+    val shape = remember(currentSkew, cutCorners) {
+        SkewedGeometricShape(currentSkew, cutCorners)
+    }
+
+    val density = androidx.compose.ui.platform.LocalDensity.current
+
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                this.scaleX = finalScale
+                this.scaleY = finalScale
+                this.alpha = finalAlpha
+                // Slide up in pixels dynamically
+                this.translationY = (1f - entranceProgress.value) * with(density) { 24.dp.toPx() }
+            }
+            .clip(shape)
+            .background(backgroundColor)
+            .drawBehind {
+                if (useDiagonalAlternatingBlocks) {
+                    val skewPx = currentSkew.toPx()
+                    val partitionPath = Path().apply {
+                        if (isOddIndex) {
+                            // Odd index diagonal block dividing from top-right down
+                            moveTo(size.width - skewPx, 0f)
+                            lineTo(size.width, 0f)
+                            lineTo(size.width, size.height)
+                            lineTo(skewPx, size.height)
+                        } else {
+                            // Even index diagonal block dividing from bottom-left up
+                            moveTo(0f, size.height)
+                            lineTo(0f, 0f)
+                            lineTo(skewPx, 0f)
+                            lineTo(size.width - skewPx, size.height)
+                        }
+                        close()
+                    }
+                    drawPath(
+                        path = partitionPath,
+                        color = alternateColor
+                    )
+                }
+            }
+            .run {
+                if (onClick != null) {
+                    clickable(
+                        interactionSource = interactionSource,
+                        indication = androidx.compose.foundation.LocalIndication.current,
+                        onClick = onClick
+                    )
+                } else this
+            }
+            .border(borderWidth, animatedBorderColor, shape),
+        content = content
+    )
+}
+
+@Composable
+fun GeometricHoverTooltipBox(
+    title: String,
+    description: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    var showTooltip by remember { mutableStateOf(false) }
+
+    Box(
+        modifier = modifier
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        when (event.type) {
+                            PointerEventType.Enter -> showTooltip = true
+                            PointerEventType.Exit -> showTooltip = false
+                        }
+                    }
+                }
+            }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = { showTooltip = !showTooltip }
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
+
+        if (showTooltip) {
+            Popup(
+                alignment = Alignment.TopCenter,
+                offset = IntOffset(0, -180),
+                properties = PopupProperties(focusable = false, dismissOnClickOutside = true),
+                onDismissRequest = { showTooltip = false }
+            ) {
+                SkewedContainer(
+                    modifier = Modifier
+                        .widthIn(max = 240.dp)
+                        .padding(8.dp),
+                    skewAmountDp = 6.dp,
+                    cutCorners = true,
+                    borderColor = AccentNeonGreen,
+                    backgroundColor = Color(0xFF13151B), // Deeper contrast dynamic slate background
+                    animateEntrance = true
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp)
+                    ) {
+                        Text(
+                            text = title,
+                            color = AccentNeonGreen,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        )
+                        Text(
+                            text = description,
+                            color = Color.White,
+                            fontSize = 9.sp,
+                            fontFamily = FontFamily.SansSerif,
+                            lineHeight = 12.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun MarketSentimentGeometricIcon(
     verdict: String,
     modifier: Modifier = Modifier,
     size: Dp = 24.dp
 ) {
-    val (iconRes, color) = when (verdict.uppercase()) {
-        "BULLISH" -> Pair(R.drawable.ic_sentiment_bullish, AccentNeonGreen)
-        "BEARISH" -> Pair(R.drawable.ic_sentiment_bearish, AccentCrimsonRed)
-        else -> Pair(R.drawable.ic_sentiment_neutral, NeutralAmber)
+    val iconRes: Int
+    val color: Color
+    val title: String
+    val description: String
+
+    when (verdict.uppercase()) {
+        "BULLISH" -> {
+            iconRes = R.drawable.ic_sentiment_bullish
+            color = AccentNeonGreen
+            title = "BULLISH BIAS"
+            description = "Upward momentum bias. Purchase demand dominant in active order books. Standard validation zone."
+        }
+        "BEARISH" -> {
+            iconRes = R.drawable.ic_sentiment_bearish
+            color = AccentCrimsonRed
+            title = "BEARISH BIAS"
+            description = "Downward pressure bias. Active supply walls liquidating with high intensity. Supply validation zone."
+        }
+        else -> {
+            iconRes = R.drawable.ic_sentiment_neutral
+            color = NeutralAmber
+            title = "CONSOLIDATION"
+            description = "Sideways balance. Balanced orders with high chop risk. Wait for high-volume momentum break."
+        }
     }
 
-    Icon(
-        painter = painterResource(id = iconRes),
-        contentDescription = "Market Sentiment $verdict",
-        tint = color,
-        modifier = modifier.size(size)
-    )
+    GeometricHoverTooltipBox(
+        title = title,
+        description = description,
+        modifier = modifier
+    ) {
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = "Market Sentiment $verdict",
+            tint = color,
+            modifier = Modifier.size(size)
+        )
+    }
 }
 
 @Composable
@@ -394,17 +657,24 @@ fun MarketPulseGrid(onTickerClick: (String) -> Unit) {
             .padding(bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Card 1
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .background(DarkSurface, RoundedCornerShape(16.dp))
-                .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
-                .clickable { onTickerClick("BTC") }
-                .padding(vertical = 12.dp, horizontal = 8.dp),
-            contentAlignment = Alignment.Center
+        // Card 1: BTC/USD with dynamic slanted parallelogram & Alternating Even skew block
+        SkewedContainer(
+            modifier = Modifier.weight(1f),
+            skewAmountDp = 10.dp,
+            cutCorners = false,
+            borderColor = CardBorder,
+            backgroundColor = DarkSurface,
+            animationDelay = 100,
+            useDiagonalAlternatingBlocks = true,
+            isOddIndex = false,
+            onClick = { onTickerClick("BTC") }
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp, horizontal = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 MarketSentimentGeometricIcon(verdict = "BULLISH", size = 16.dp)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -424,17 +694,25 @@ fun MarketPulseGrid(onTickerClick: (String) -> Unit) {
                 )
             }
         }
-        // Card 2
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .background(DarkSurface, RoundedCornerShape(16.dp))
-                .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
-                .clickable { onTickerClick("NVDA") }
-                .padding(vertical = 12.dp, horizontal = 8.dp),
-            contentAlignment = Alignment.Center
+
+        // Card 2: NVDA with dynamic slanted parallelogram & Alternating Odd skew block
+        SkewedContainer(
+            modifier = Modifier.weight(1f),
+            skewAmountDp = 10.dp,
+            cutCorners = false,
+            borderColor = CardBorder,
+            backgroundColor = DarkSurface,
+            animationDelay = 200,
+            useDiagonalAlternatingBlocks = true,
+            isOddIndex = true,
+            onClick = { onTickerClick("NVDA") }
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp, horizontal = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 MarketSentimentGeometricIcon(verdict = "BEARISH", size = 16.dp)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -454,17 +732,25 @@ fun MarketPulseGrid(onTickerClick: (String) -> Unit) {
                 )
             }
         }
-        // Card 3
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .background(DarkSurface, RoundedCornerShape(16.dp))
-                .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
-                .clickable { onTickerClick("XAU/USD") }
-                .padding(vertical = 12.dp, horizontal = 8.dp),
-            contentAlignment = Alignment.Center
+
+        // Card 3: XAU/USD with dynamic slanted parallelogram & Alternating Even skew block
+        SkewedContainer(
+            modifier = Modifier.weight(1f),
+            skewAmountDp = 10.dp,
+            cutCorners = false,
+            borderColor = CardBorder,
+            backgroundColor = DarkSurface,
+            animationDelay = 300,
+            useDiagonalAlternatingBlocks = true,
+            isOddIndex = false,
+            onClick = { onTickerClick("XAU/USD") }
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp, horizontal = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 MarketSentimentGeometricIcon(verdict = "NEUTRAL", size = 16.dp)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -510,14 +796,15 @@ fun TerminalTabContent(
         }
 
         item {
-            // Ticker Input Bar
-            Card(
+            // Ticker Input Bar: Stylized High-Tech Skewed Container
+            SkewedContainer(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 12.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface),
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, CardBorder)
+                skewAmountDp = 12.dp,
+                cutCorners = true,
+                borderColor = CardBorder,
+                backgroundColor = DarkSurface
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
@@ -630,13 +917,14 @@ fun TerminalTabContent(
 
         // --- HONEST DIAL CONTROLLERS ---
         item {
-            Card(
+            SkewedContainer(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 12.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface),
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, CardBorder)
+                skewAmountDp = 12.dp,
+                cutCorners = true,
+                borderColor = CardBorder,
+                backgroundColor = DarkSurface
             ) {
                 Row(
                     modifier = Modifier
@@ -772,13 +1060,14 @@ fun TerminalTabContent(
 // Empty state placeholder
 @Composable
 fun TerminalEmptyState(title: String, message: String) {
-    Card(
+    SkewedContainer(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 12.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkSurface),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, CardBorder)
+        skewAmountDp = 16.dp,
+        cutCorners = true,
+        borderColor = CardBorder,
+        backgroundColor = DarkSurface
     ) {
         Column(
             modifier = Modifier
@@ -1018,15 +1307,20 @@ fun TerminalReportPanel(report: StructuredReport, honestyEnabled: Boolean) {
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Verdict Highlight Panel
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .background(DarkSurface, RoundedCornerShape(16.dp))
-                                .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
-                                .padding(12.dp)
+                        // Verdict Highlight Panel: Slanted Parallelogram
+                        SkewedContainer(
+                            modifier = Modifier.weight(1f),
+                            skewAmountDp = 8.dp,
+                            cutCorners = false,
+                            borderColor = CardBorder,
+                            backgroundColor = DarkSurface
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
                                 Text("CORE BIAS", color = TextSecondary, fontSize = 9.sp, fontFamily = FontFamily.SansSerif)
                                 Spacer(modifier = Modifier.height(8.dp))
                                 MarketSentimentGeometricIcon(verdict = report.verdict, size = 26.dp)
@@ -1041,15 +1335,20 @@ fun TerminalReportPanel(report: StructuredReport, honestyEnabled: Boolean) {
                             }
                         }
 
-                        // Risk Rating Box
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .background(DarkSurface, RoundedCornerShape(16.dp))
-                                .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
-                                .padding(12.dp)
+                        // Risk Rating Box: Slanted Parallelogram
+                        SkewedContainer(
+                            modifier = Modifier.weight(1f),
+                            skewAmountDp = 8.dp,
+                            cutCorners = false,
+                            borderColor = CardBorder,
+                            backgroundColor = DarkSurface
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
                                 Text("RISK EXPOSURE", color = TextSecondary, fontSize = 9.sp, fontFamily = FontFamily.SansSerif)
                                 Spacer(modifier = Modifier.height(8.dp))
                                 RiskGeometricIcon(riskScore = report.riskScore, size = 26.dp)
@@ -1414,9 +1713,9 @@ fun BriefTabContent(viewModel: SentinelViewModel) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            GlobalIndicatorCard(title = "US Dollar (DXY)", value = "104.25", subValue = "CONSOLIDATING", color = AccentElectricBlue, modifier = Modifier.weight(1f))
-            GlobalIndicatorCard(title = "Interest Rates", value = "5.33%", subValue = "FED HELD HAWK", color = NeutralAmber, modifier = Modifier.weight(1f))
-            GlobalIndicatorCard(title = "VIX Index", value = "13.40", subValue = "LOW VOL SQUEEZE", color = AccentNeonGreen, modifier = Modifier.weight(1f))
+            GlobalIndicatorCard(title = "US Dollar (DXY)", value = "104.25", subValue = "CONSOLIDATING", color = AccentElectricBlue, modifier = Modifier.weight(1f), isOddIndex = false)
+            GlobalIndicatorCard(title = "Interest Rates", value = "5.33%", subValue = "FED HELD HAWK", color = NeutralAmber, modifier = Modifier.weight(1f), isOddIndex = true)
+            GlobalIndicatorCard(title = "VIX Index", value = "13.40", subValue = "LOW VOL SQUEEZE", color = AccentNeonGreen, modifier = Modifier.weight(1f), isOddIndex = false)
         }
 
         // Brief Output text area
@@ -1528,13 +1827,17 @@ fun GlobalIndicatorCard(
     value: String,
     subValue: String,
     color: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isOddIndex: Boolean = false
 ) {
-    Card(
+    SkewedContainer(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = DarkSurface),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, CardBorder)
+        skewAmountDp = 8.dp,
+        cutCorners = false,
+        borderColor = CardBorder,
+        backgroundColor = DarkSurface,
+        useDiagonalAlternatingBlocks = true,
+        isOddIndex = isOddIndex
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
             Text(
