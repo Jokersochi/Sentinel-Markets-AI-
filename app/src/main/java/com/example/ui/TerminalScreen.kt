@@ -650,124 +650,576 @@ fun ConfidenceGeometricGauge(
 }
 
 @Composable
-fun MarketPulseGrid(onTickerClick: (String) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+fun MarketMetricsCard(
+    riskScore: String,
+    confidence: Double,
+    verdict: String,
+    signalQualityRating: String,
+    priceAtAnalysis: String,
+    modifier: Modifier = Modifier,
+    isOddIndex: Boolean = false
+) {
+    val verdictColor = when (verdict.uppercase()) {
+        "BULLISH" -> AccentNeonGreen
+        "BEARISH" -> AccentCrimsonRed
+        else -> NeutralAmber
+    }
+
+    val riskColor = when (riskScore.uppercase()) {
+        "HIGH" -> AccentCrimsonRed
+        "MEDIUM" -> NeutralAmber
+        else -> AccentNeonGreen
+    }
+
+    SkewedContainer(
+        modifier = modifier.fillMaxWidth(),
+        skewAmountDp = 10.dp,
+        cutCorners = true,
+        borderColor = CardBorder,
+        backgroundColor = DarkSurface,
+        useDiagonalAlternatingBlocks = true,
+        isOddIndex = isOddIndex
     ) {
-        // Card 1: BTC/USD with dynamic slanted parallelogram & Alternating Even skew block
-        SkewedContainer(
-            modifier = Modifier.weight(1f),
-            skewAmountDp = 10.dp,
-            cutCorners = false,
-            borderColor = CardBorder,
-            backgroundColor = DarkSurface,
-            animationDelay = 100,
-            useDiagonalAlternatingBlocks = true,
-            isOddIndex = false,
-            onClick = { onTickerClick("BTC") }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp, horizontal = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+            // Header: Card description & quality label
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                MarketSentimentGeometricIcon(verdict = "BULLISH", size = 16.dp)
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "BTC/USD",
-                    color = ColorC4C6D0,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.SansSerif,
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
-                Text(
-                    text = "$64,281",
-                    color = AccentNeonGreen,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .background(verdictColor.copy(alpha = 0.15f), RoundedCornerShape(4.dp))
+                            .border(1.dp, verdictColor, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "METRIC VERDICT: $verdict",
+                            color = verdictColor,
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "PRICE: $priceAtAnalysis",
+                        color = TextSecondary,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+
+                // Geometric layout badge for signal rating
+                Box(
+                    modifier = Modifier
+                        .background(AccentElectricBlue.copy(alpha = 0.15f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "GRADE:",
+                            color = TextDisabled,
+                            fontSize = 8.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = signalQualityRating,
+                            color = AccentElectricBlue,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Proportional layout subdivision for major metrics
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Risk Metric Block with skewed-border inner panel
+                SkewedContainer(
+                    modifier = Modifier.weight(1f),
+                    skewAmountDp = 6.dp,
+                    cutCorners = false,
+                    borderColor = CardBorder.copy(alpha = 0.6f),
+                    backgroundColor = DarkSurfaceElevated
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        RiskGeometricIcon(riskScore = riskScore, size = 20.dp)
+                        Column {
+                            Text(
+                                text = "RISK PROFILE",
+                                color = TextDisabled,
+                                fontSize = 8.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "$riskScore RISK",
+                                color = riskColor,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+                }
+
+                // Confidence Metric Block with skewed-border inner panel
+                SkewedContainer(
+                    modifier = Modifier.weight(1.2f),
+                    skewAmountDp = 6.dp,
+                    cutCorners = false,
+                    borderColor = CardBorder.copy(alpha = 0.6f),
+                    backgroundColor = DarkSurfaceElevated
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "CONFIDENCE",
+                                color = TextDisabled,
+                                fontSize = 8.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Text(
+                                text = String.format("%.0f%%", confidence * 100),
+                                color = AccentElectricBlue,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        ConfidenceGeometricGauge(
+                            confidence = confidence,
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 5.dp
+                        )
+                    }
+                }
             }
         }
+    }
+}
 
-        // Card 2: NVDA with dynamic slanted parallelogram & Alternating Odd skew block
-        SkewedContainer(
-            modifier = Modifier.weight(1f),
-            skewAmountDp = 10.dp,
-            cutCorners = false,
-            borderColor = CardBorder,
-            backgroundColor = DarkSurface,
-            animationDelay = 200,
-            useDiagonalAlternatingBlocks = true,
-            isOddIndex = true,
-            onClick = { onTickerClick("NVDA") }
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp, horizontal = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+@Composable
+fun MarketPulseGrid(onTickerClick: (String) -> Unit) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        val isWideScreen = maxWidth >= 600.dp
+        val goldenRatio = 1.618034f
+
+        if (isWideScreen) {
+            // Asymmetric layout balancing elements via the Golden Ratio (1.618 : 1.000)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                MarketSentimentGeometricIcon(verdict = "BEARISH", size = 16.dp)
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "NVDA",
-                    color = ColorC4C6D0,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.SansSerif,
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
-                Text(
-                    text = "$118.42",
-                    color = AccentCrimsonRed,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
-                )
+                // Main telemetry core of the grid: takes up 1.618 weight
+                SkewedContainer(
+                    modifier = Modifier.weight(goldenRatio),
+                    skewAmountDp = 12.dp,
+                    cutCorners = true,
+                    borderColor = AccentNeonGreen,
+                    backgroundColor = DarkSurface,
+                    useDiagonalAlternatingBlocks = true,
+                    isOddIndex = false,
+                    animationDelay = 50
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "SYSTEMIC BALANCE CORE v1",
+                                color = AccentNeonGreen,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .background(AccentNeonGreen.copy(alpha = 0.15f), RoundedCornerShape(4.dp))
+                                    .border(1.dp, AccentNeonGreen, RoundedCornerShape(4.dp))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "LIVE",
+                                    color = AccentNeonGreen,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                        }
+                        
+                        Text(
+                            text = "Algorithmic telemetry core tracking macro flows, DXY posture, leverage liquidations, and real-time network stability indices.",
+                            color = TextSecondary,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            lineHeight = 15.sp,
+                            modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "STABILITY INDEX",
+                                    color = TextDisabled,
+                                    fontSize = 8.sp,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Text(
+                                    text = "94.62 / 100",
+                                    color = Color.White,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "COGNITIVE STRESS",
+                                    color = TextDisabled,
+                                    fontSize = 8.sp,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Text(
+                                    text = "LOW RISK ZONE",
+                                    color = AccentElectricBlue,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Supporting secondary grid blocks: stacked vertically on the right (1.0 weight)
+                Column(
+                    modifier = Modifier.weight(1.0f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Card 1: BTC/USD
+                    SkewedContainer(
+                        modifier = Modifier.fillMaxWidth(),
+                        skewAmountDp = 10.dp,
+                        cutCorners = false,
+                        borderColor = CardBorder,
+                        backgroundColor = DarkSurface,
+                        animationDelay = 100,
+                        useDiagonalAlternatingBlocks = true,
+                        isOddIndex = false,
+                        onClick = { onTickerClick("BTC") }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                MarketSentimentGeometricIcon(verdict = "BULLISH", size = 16.dp)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "BTC/USD",
+                                    color = ColorC4C6D0,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.SansSerif
+                                )
+                            }
+                            Text(
+                                text = "$64,281",
+                                color = AccentNeonGreen,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+
+                    // Card 2: NVDA
+                    SkewedContainer(
+                        modifier = Modifier.fillMaxWidth(),
+                        skewAmountDp = 10.dp,
+                        cutCorners = false,
+                        borderColor = CardBorder,
+                        backgroundColor = DarkSurface,
+                        animationDelay = 200,
+                        useDiagonalAlternatingBlocks = true,
+                        isOddIndex = true,
+                        onClick = { onTickerClick("NVDA") }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                MarketSentimentGeometricIcon(verdict = "BEARISH", size = 16.dp)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "NVDA",
+                                    color = ColorC4C6D0,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.SansSerif
+                                )
+                            }
+                            Text(
+                                text = "$118.42",
+                                color = AccentCrimsonRed,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+
+                    // Card 3: XAU/USD
+                    SkewedContainer(
+                        modifier = Modifier.fillMaxWidth(),
+                        skewAmountDp = 10.dp,
+                        cutCorners = false,
+                        borderColor = CardBorder,
+                        backgroundColor = DarkSurface,
+                        animationDelay = 300,
+                        useDiagonalAlternatingBlocks = true,
+                        isOddIndex = false,
+                        onClick = { onTickerClick("XAU/USD") }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                MarketSentimentGeometricIcon(verdict = "NEUTRAL", size = 16.dp)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "XAU/USD",
+                                    color = ColorC4C6D0,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.SansSerif
+                                )
+                            }
+                            Text(
+                                text = "$2,330",
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+                }
             }
-        }
-
-        // Card 3: XAU/USD with dynamic slanted parallelogram & Alternating Even skew block
-        SkewedContainer(
-            modifier = Modifier.weight(1f),
-            skewAmountDp = 10.dp,
-            cutCorners = false,
-            borderColor = CardBorder,
-            backgroundColor = DarkSurface,
-            animationDelay = 300,
-            useDiagonalAlternatingBlocks = true,
-            isOddIndex = false,
-            onClick = { onTickerClick("XAU/USD") }
-        ) {
+        } else {
+            // Stacked layout for compact screen heights/widths: balance core stacked on top, row of cards on bottom
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp, horizontal = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MarketSentimentGeometricIcon(verdict = "NEUTRAL", size = 16.dp)
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "XAU/USD",
-                    color = ColorC4C6D0,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.SansSerif,
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
-                Text(
-                    text = "$2,330",
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
-                )
+                // Visual Hero Telemetry Card
+                SkewedContainer(
+                    modifier = Modifier.fillMaxWidth(),
+                    skewAmountDp = 12.dp,
+                    cutCorners = true,
+                    borderColor = AccentNeonGreen,
+                    backgroundColor = DarkSurface,
+                    useDiagonalAlternatingBlocks = true,
+                    isOddIndex = false,
+                    animationDelay = 50
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "SYSTEMIC BALANCE CORE v1",
+                                color = AccentNeonGreen,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Text(
+                                text = "COGNITIVE STRESS SCAN: LOW RISK",
+                                color = AccentElectricBlue,
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Card 1: BTC/USD with dynamic slanted parallelogram & Alternating Even skew block
+                    SkewedContainer(
+                        modifier = Modifier.weight(1f),
+                        skewAmountDp = 10.dp,
+                        cutCorners = false,
+                        borderColor = CardBorder,
+                        backgroundColor = DarkSurface,
+                        animationDelay = 100,
+                        useDiagonalAlternatingBlocks = true,
+                        isOddIndex = false,
+                        onClick = { onTickerClick("BTC") }
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp, horizontal = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            MarketSentimentGeometricIcon(verdict = "BULLISH", size = 16.dp)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "BTC/USD",
+                                color = ColorC4C6D0,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.SansSerif,
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            )
+                            Text(
+                                text = "$64,281",
+                                color = AccentNeonGreen,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+
+                    // Card 2: NVDA with dynamic slanted parallelogram & Alternating Odd skew block
+                    SkewedContainer(
+                        modifier = Modifier.weight(1f),
+                        skewAmountDp = 10.dp,
+                        cutCorners = false,
+                        borderColor = CardBorder,
+                        backgroundColor = DarkSurface,
+                        animationDelay = 200,
+                        useDiagonalAlternatingBlocks = true,
+                        isOddIndex = true,
+                        onClick = { onTickerClick("NVDA") }
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp, horizontal = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            MarketSentimentGeometricIcon(verdict = "BEARISH", size = 16.dp)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "NVDA",
+                                color = ColorC4C6D0,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.SansSerif,
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            )
+                            Text(
+                                text = "$118.42",
+                                color = AccentCrimsonRed,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+
+                    // Card 3: XAU/USD with dynamic slanted parallelogram & Alternating Even skew block
+                    SkewedContainer(
+                        modifier = Modifier.weight(1f),
+                        skewAmountDp = 10.dp,
+                        cutCorners = false,
+                        borderColor = CardBorder,
+                        backgroundColor = DarkSurface,
+                        animationDelay = 300,
+                        useDiagonalAlternatingBlocks = true,
+                        isOddIndex = false,
+                        onClick = { onTickerClick("XAU/USD") }
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp, horizontal = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            MarketSentimentGeometricIcon(verdict = "NEUTRAL", size = 16.dp)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "XAU/USD",
+                                color = ColorC4C6D0,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.SansSerif,
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            )
+                            Text(
+                                text = "$2,330",
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -1303,66 +1755,14 @@ fun TerminalReportPanel(report: StructuredReport, honestyEnabled: Boolean) {
                     )
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // Verdict Highlight Panel: Slanted Parallelogram
-                        SkewedContainer(
-                            modifier = Modifier.weight(1f),
-                            skewAmountDp = 8.dp,
-                            cutCorners = false,
-                            borderColor = CardBorder,
-                            backgroundColor = DarkSurface
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text("CORE BIAS", color = TextSecondary, fontSize = 9.sp, fontFamily = FontFamily.SansSerif)
-                                Spacer(modifier = Modifier.height(8.dp))
-                                MarketSentimentGeometricIcon(verdict = report.verdict, size = 26.dp)
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = report.verdict,
-                                    color = verdictColor,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = FontFamily.Monospace
-                                )
-                            }
-                        }
-
-                        // Risk Rating Box: Slanted Parallelogram
-                        SkewedContainer(
-                            modifier = Modifier.weight(1f),
-                            skewAmountDp = 8.dp,
-                            cutCorners = false,
-                            borderColor = CardBorder,
-                            backgroundColor = DarkSurface
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text("RISK EXPOSURE", color = TextSecondary, fontSize = 9.sp, fontFamily = FontFamily.SansSerif)
-                                Spacer(modifier = Modifier.height(8.dp))
-                                RiskGeometricIcon(riskScore = report.riskScore, size = 26.dp)
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = report.riskScore,
-                                    color = if (report.riskScore == "HIGH") AccentCrimsonRed else if (report.riskScore == "MEDIUM") NeutralAmber else AccentNeonGreen,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = FontFamily.Monospace
-                                )
-                            }
-                        }
-                    }
+                    MarketMetricsCard(
+                        riskScore = report.riskScore,
+                        confidence = report.confidence,
+                        verdict = report.verdict,
+                        signalQualityRating = report.signalQualityRating,
+                        priceAtAnalysis = report.priceAtAnalysis,
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
                     Spacer(modifier = Modifier.height(16.dp))
 
