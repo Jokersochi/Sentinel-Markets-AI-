@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { colors, spacing, skews, GOLDEN_RATIO } from '../theme';
 
 interface GridItemProps {
@@ -86,6 +86,126 @@ export const GridItem: React.FC<GridItemProps> = ({
 };
 
 export const GeometricBalanceGrid: React.FC = () => {
+  const [isFocused, setIsFocused] = useState<boolean>(false);
+  const [refreshing, setRefreshing] = useState<boolean>(false);
+
+  // Focus event listeners
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setIsFocused((window as any).__sentinel_active_widget === 'geometric');
+    }
+
+    const handleWidgetFocus = (e: Event) => {
+      const activeId = (e as CustomEvent).detail;
+      setIsFocused(activeId === 'geometric');
+    };
+
+    window.addEventListener('sentinel-widget-focus', handleWidgetFocus);
+    return () => {
+      window.removeEventListener('sentinel-widget-focus', handleWidgetFocus);
+    };
+  }, []);
+
+  // Keyboard shortcut listener
+  useEffect(() => {
+    let timer: any;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const isTyping = document.activeElement && (
+        document.activeElement.tagName === 'INPUT' ||
+        document.activeElement.tagName === 'TEXTAREA' ||
+        (document.activeElement as HTMLElement).isContentEditable
+      );
+      if (isTyping) return;
+
+      const key = e.key.toLowerCase();
+
+      // Navigation between widgets
+      if (key === '1' || (e.altKey && key === '1')) {
+        e.preventDefault();
+        if (typeof window !== 'undefined') {
+          (window as any).__sentinel_active_widget = 'signals';
+          window.dispatchEvent(new CustomEvent('sentinel-widget-focus', { detail: 'signals' }));
+        }
+        return;
+      }
+      if (key === '2' || (e.altKey && key === '2')) {
+        e.preventDefault();
+        if (typeof window !== 'undefined') {
+          (window as any).__sentinel_active_widget = 'geometric';
+          window.dispatchEvent(new CustomEvent('sentinel-widget-focus', { detail: 'geometric' }));
+        }
+        return;
+      }
+      if (key === '3' || (e.altKey && key === '3')) {
+        e.preventDefault();
+        if (typeof window !== 'undefined') {
+          (window as any).__sentinel_active_widget = 'risk';
+          window.dispatchEvent(new CustomEvent('sentinel-widget-focus', { detail: 'risk' }));
+        }
+        return;
+      }
+      if (key === '4' || (e.altKey && key === '4')) {
+        e.preventDefault();
+        if (typeof window !== 'undefined') {
+          (window as any).__sentinel_active_widget = 'alerts';
+          window.dispatchEvent(new CustomEvent('sentinel-widget-focus', { detail: 'alerts' }));
+        }
+        return;
+      }
+      if (key === '5' || (e.altKey && key === '5')) {
+        e.preventDefault();
+        if (typeof window !== 'undefined') {
+          (window as any).__sentinel_active_widget = 'contributors';
+          window.dispatchEvent(new CustomEvent('sentinel-widget-focus', { detail: 'contributors' }));
+        }
+        return;
+      }
+      if (key === '6' || (e.altKey && key === '6')) {
+        e.preventDefault();
+        if (typeof window !== 'undefined') {
+          (window as any).__sentinel_active_widget = 'heatmap';
+          window.dispatchEvent(new CustomEvent('sentinel-widget-focus', { detail: 'heatmap' }));
+        }
+        return;
+      }
+
+      // Alt + Arrow keys to cycle widgets
+      if (e.altKey && e.key === 'ArrowRight') {
+        e.preventDefault();
+        const order = ['signals', 'geometric', 'risk', 'alerts', 'contributors', 'heatmap'];
+        const current = (window as any).__sentinel_active_widget || 'signals';
+        const nextIdx = (order.indexOf(current) + 1) % order.length;
+        (window as any).__sentinel_active_widget = order[nextIdx];
+        window.dispatchEvent(new CustomEvent('sentinel-widget-focus', { detail: order[nextIdx] }));
+        return;
+      }
+      if (e.altKey && e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const order = ['signals', 'geometric', 'risk', 'alerts', 'contributors', 'heatmap'];
+        const current = (window as any).__sentinel_active_widget || 'signals';
+        const prevIdx = (order.indexOf(current) - 1 + order.length) % order.length;
+        (window as any).__sentinel_active_widget = order[prevIdx];
+        window.dispatchEvent(new CustomEvent('sentinel-widget-focus', { detail: order[prevIdx] }));
+        return;
+      }
+
+      // If active, listen to refresh
+      if ((window as any).__sentinel_active_widget === 'geometric') {
+        if (key === 'r' || (e.altKey && key === 'r')) {
+          e.preventDefault();
+          setRefreshing(true);
+          timer = setTimeout(() => setRefreshing(false), 800);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+
   return (
     <div 
       style={{ 
@@ -95,8 +215,56 @@ export const GeometricBalanceGrid: React.FC = () => {
         fontFamily: 'sans-serif',
         background: colors.background,
         color: colors.textPrimary,
+        border: `1px solid ${isFocused ? colors.accentGreen : 'rgba(255, 255, 255, 0.05)'}`,
+        borderRadius: '16px',
+        boxShadow: isFocused ? `0 0 25px ${colors.accentGreen}33` : 'none',
+        transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+        position: 'relative',
+        overflow: 'hidden',
       }}
     >
+      {/* Laser decoration header line */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: '2px',
+          background: refreshing ? colors.accentBlue : (isFocused ? colors.accentGreen : 'transparent'),
+          transition: 'background 0.3s ease',
+          opacity: 0.8
+        }}
+      />
+
+      {/* Dynamic Active Widget Focus Banner */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          background: isFocused ? 'rgba(0, 255, 102, 0.04)' : 'rgba(255, 255, 255, 0.01)',
+          border: `1px solid ${isFocused ? 'rgba(0, 255, 102, 0.2)' : 'rgba(255, 255, 255, 0.03)'}`,
+          padding: '10px 16px',
+          borderRadius: '8px',
+          marginBottom: spacing.md,
+          fontFamily: 'monospace',
+          fontSize: '11px',
+          transition: 'all 0.3s ease'
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: isFocused ? colors.accentGreen : colors.textMuted }}>
+          <span style={{ fontSize: '14px', animation: isFocused ? 'pulse 2s infinite' : 'none', color: isFocused ? colors.accentGreen : colors.textDisabled }}>
+            {isFocused ? '●' : '○'}
+          </span>
+          <span style={{ fontWeight: isFocused ? 'bold' : 'normal' }}>
+            {isFocused ? 'ACTIVE_WIDGET: SYSTEMIC_BALANCE_GRID' : 'WIDGET_STANDBY // PRESS [ALT+2] OR [2] TO FOCUS'}
+          </span>
+        </div>
+        <div style={{ color: refreshing ? colors.accentBlue : colors.textMuted, fontFamily: 'monospace', fontWeight: refreshing ? 'bold' : 'normal' }}>
+          {refreshing ? 'REFRESHING TELEMETRY CORE // 📡' : 'HOTKEYS: [R] RE-INDEX | [1-4] NAV'}
+        </div>
+      </div>
       {/* Main Grid Wrapper mirroring the Golden Ratio subdivisons */}
       <div 
         className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
