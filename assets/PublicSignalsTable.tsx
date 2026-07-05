@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { colors, spacing, skews, GOLDEN_RATIO } from '../theme';
 import { useMarketIntelligence, StructuredReport } from './useMarketIntelligence';
 import { TrendIndicator } from './TrendIndicator';
+import { WatchlistManager } from './WatchlistManager';
 
 // Define initial public symbols to monitor in our signals platform
 interface VerifiedSignal {
@@ -212,6 +213,24 @@ export const PublicSignalsTable: React.FC = () => {
   // Interactive Global Focus and Keyboard Shortcuts State
   const [isFocused, setIsFocused] = useState<boolean>(true);
   const [showShortcutsHelp, setShowShortcutsHelp] = useState<boolean>(false);
+
+  // Local storage based watchlist state
+  const [watchlist, setWatchlist] = useState<string[]>(() => {
+    try {
+      const stored = localStorage.getItem('sentinel_watchlist');
+      return stored ? JSON.parse(stored) : ['BTC', 'ETH', 'SOL'];
+    } catch {
+      return ['BTC', 'ETH', 'SOL'];
+    }
+  });
+
+  const handleToggleWatchlist = useCallback((symbol: string) => {
+    setWatchlist(prev => {
+      const next = prev.includes(symbol) ? prev.filter(s => s !== symbol) : [...prev, symbol];
+      localStorage.setItem('sentinel_watchlist', JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   const handleScanSymbol = useCallback(async (symbol: string) => {
     setSelectedSymbol(symbol);
@@ -750,7 +769,7 @@ export const PublicSignalsTable: React.FC = () => {
                     {/* Header Row */}
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <span
                             style={{
                               fontFamily: 'monospace',
@@ -761,9 +780,43 @@ export const PublicSignalsTable: React.FC = () => {
                           >
                             {sig.symbol}
                           </span>
+                          
+                          {/* Favorite/Watchlist Star Toggle Button */}
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleWatchlist(sig.symbol);
+                            }}
+                            title={watchlist.includes(sig.symbol) ? "Remove from Watchlist" : "Save to Watchlist"}
+                            style={{
+                              background: 'transparent',
+                              border: 'none',
+                              color: watchlist.includes(sig.symbol) ? colors.accentAmber : colors.textDisabled,
+                              cursor: 'pointer',
+                              fontSize: '15px',
+                              padding: '2px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              transition: 'all 0.15s ease'
+                            }}
+                            onMouseEnter={(e) => {
+                              if (!watchlist.includes(sig.symbol)) {
+                                e.currentTarget.style.color = colors.textSecondary;
+                              }
+                            }}
+                            onMouseLeave={(e) => {
+                              if (!watchlist.includes(sig.symbol)) {
+                                e.currentTarget.style.color = colors.textDisabled;
+                              }
+                            }}
+                          >
+                            ★
+                          </button>
+
                           <span
                             style={{
-                              marginLeft: spacing.sm,
+                              marginLeft: spacing.xs,
                               fontSize: '11px',
                               color: colors.textSecondary,
                               fontFamily: 'monospace'
@@ -854,6 +907,15 @@ export const PublicSignalsTable: React.FC = () => {
               );
             })}
           </div>
+          
+          {/* Watchlist Manager Component */}
+          <WatchlistManager
+            watchlist={watchlist}
+            onToggleWatchlist={handleToggleWatchlist}
+            onSelectSymbol={handleScanSymbol}
+            selectedSymbol={selectedSymbol}
+            cachedReports={cachedReports}
+          />
         </div>
 
         {/* Dynamic AI Inspector Panel (Golden Ratio Sizing Layout) */}

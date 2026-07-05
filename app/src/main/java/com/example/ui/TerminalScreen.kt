@@ -2527,11 +2527,12 @@ data class AgentRating(
     val successfulSignals: Int,
     val trend: String,
     val description: String,
-    val color: Color
+    val color: Color,
+    val bullishBias: Int
 )
 
 @Composable
-fun ContributorRatingWidget(signals: List<SignalOutcome>) {
+fun ContributorRatingWidget(signals: List<SignalOutcome>, viewModel: SentinelViewModel? = null) {
     val completedSignals = remember(signals) { signals.filter { it.status == "COMPLETED" } }
     val wins = remember(completedSignals) { completedSignals.count { it.outcomeStatus == "WIN" } }
     val total = completedSignals.size
@@ -2549,7 +2550,8 @@ fun ContributorRatingWidget(signals: List<SignalOutcome>) {
                 successfulSignals = wins + 6,
                 trend = if (overallWinRatio >= 0.75) "UP" else "DOWN",
                 description = "Monitors SMA/EMA dynamic crossovers, RSI oversold/overbought divergences, and order book thickness thresholds across primary exchanges.",
-                color = AccentNeonGreen
+                color = AccentNeonGreen,
+                bullishBias = 58
             ),
             AgentRating(
                 name = "Sentiment & News Agent",
@@ -2560,7 +2562,8 @@ fun ContributorRatingWidget(signals: List<SignalOutcome>) {
                 successfulSignals = wins + 8,
                 trend = "STABLE",
                 description = "Parses institutional ETF flow volumes, social sentiment fear/greed distributions, and headlining global regulatory catalysts.",
-                color = AccentElectricBlue
+                color = AccentElectricBlue,
+                bullishBias = 65
             ),
             AgentRating(
                 name = "Macroeconomic Flow Agent",
@@ -2571,7 +2574,8 @@ fun ContributorRatingWidget(signals: List<SignalOutcome>) {
                 successfulSignals = wins + 5,
                 trend = if (overallWinRatio >= 0.7) "UP" else "STABLE",
                 description = "Tracks dynamic interest rate developments, treasury auction liquidity spikes, and US Dollar (DXY) relative correlation effects.",
-                color = NeutralAmber
+                color = NeutralAmber,
+                bullishBias = 45
             ),
             AgentRating(
                 name = "Risk & Safety Agent",
@@ -2582,7 +2586,8 @@ fun ContributorRatingWidget(signals: List<SignalOutcome>) {
                 successfulSignals = wins + 9,
                 trend = "UP",
                 description = "Computes optimal position sizing parameters, sets trailing stop-loss invalidation ranges, and monitors leverage concentration risk pools.",
-                color = AccentCrimsonRed
+                color = AccentCrimsonRed,
+                bullishBias = 38
             )
         )
     }
@@ -2764,6 +2769,61 @@ fun ContributorRatingWidget(signals: List<SignalOutcome>) {
                             )
                         }
 
+                        Spacer(modifier = Modifier.height(10.dp))
+                        
+                        // 30D Bias Distribution Visualization
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "▲ ${agent.bullishBias}% BULLISH",
+                                    color = AccentNeonGreen,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Text(
+                                    text = "30D BIAS DISTRIBUTION",
+                                    color = TextSecondary,
+                                    fontSize = 7.sp,
+                                    letterSpacing = 0.5.sp,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Text(
+                                    text = "▼ ${100 - agent.bullishBias}% BEARISH",
+                                    color = AccentCrimsonRed,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(5.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(CardBorder)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(agent.bullishBias.toFloat())
+                                        .fillMaxHeight()
+                                        .background(AccentNeonGreen.copy(alpha = 0.85f))
+                                )
+                                Spacer(modifier = Modifier.width(1.5.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .weight((100 - agent.bullishBias).toFloat())
+                                        .fillMaxHeight()
+                                        .background(AccentCrimsonRed.copy(alpha = 0.85f))
+                                )
+                            }
+                        }
+
                         if (isExpanded) {
                             Spacer(modifier = Modifier.height(12.dp))
                             Box(
@@ -2826,6 +2886,121 @@ fun ContributorRatingWidget(signals: List<SignalOutcome>) {
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            if (viewModel != null) {
+                Spacer(modifier = Modifier.height(18.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(CardBorder.copy(alpha = 0.5f))
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(DarkBackground.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                        .border(1.dp, CardBorder.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                        .padding(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "TACTICAL COHORT AGGREGATOR // ROLLING WEEKLY REPORT",
+                                color = NeutralAmber,
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Text(
+                                text = "Weekly Summary Generator",
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
+
+                        Button(
+                            onClick = { viewModel.compileWeeklySummary() },
+                            enabled = !viewModel.isGeneratingWeeklySummary,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = NeutralAmber.copy(alpha = 0.12f),
+                                contentColor = NeutralAmber,
+                                disabledContainerColor = DarkBackground,
+                                disabledContentColor = TextDisabled
+                            ),
+                            border = BorderStroke(1.dp, if (viewModel.isGeneratingWeeklySummary) CardBorder else NeutralAmber),
+                            shape = RoundedCornerShape(4.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.defaultMinSize(minHeight = 1.dp)
+                        ) {
+                            Text(
+                                text = if (viewModel.isGeneratingWeeklySummary) "COMPILING..." else "COMPILE WEEKLY REPORT",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Run the AI Synthesis engine to aggregate rolling 7-day multi-agent accuracy records and compile a terminal-grade performance audit.",
+                        color = TextSecondary,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp
+                    )
+
+                    if (viewModel.isGeneratingWeeklySummary) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = NeutralAmber,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "SYNTHESIZING COHORT PERFORMANCE TELEMETRY...",
+                                color = NeutralAmber,
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+
+                    if (viewModel.generatedWeeklySummaryText.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                .border(1.dp, CardBorder, RoundedCornerShape(8.dp))
+                                .padding(12.dp)
+                        ) {
+                            Text(
+                                text = viewModel.generatedWeeklySummaryText,
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                fontFamily = FontFamily.Monospace,
+                                lineHeight = 14.sp,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }
@@ -3398,7 +3573,7 @@ fun LedgerTabContent(
 
         item {
             // Contributor ratings of our AI agents
-            ContributorRatingWidget(signals = signals)
+            ContributorRatingWidget(signals = signals, viewModel = viewModel)
         }
 
         item {

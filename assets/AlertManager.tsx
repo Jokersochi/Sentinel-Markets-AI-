@@ -23,6 +23,15 @@ interface AlertLog {
   message: string;
 }
 
+interface CustomAssetThreshold {
+  symbol: string;
+  priceThresholdEnabled: boolean;
+  priceThresholdValue: number;
+  priceThresholdDirection: 'above' | 'below';
+  volatilityThresholdEnabled: boolean;
+  volatilityThresholdValue: number;
+}
+
 interface AlertManagerProps {
   initialSymbol?: string;
   isOddIndex?: boolean;
@@ -51,8 +60,101 @@ export const AlertManager: React.FC<AlertManagerProps> = ({
   // Cache/persist reports internally to calculate relative trends
   const [cachedReports, setCachedReports] = useState<Record<string, StructuredReport>>({});
 
+  // --- Custom Watchlist Thresholds State ---
+  const [watchlist, setWatchlist] = useState<string[]>(() => {
+    try {
+      const stored = localStorage.getItem('sentinel_watchlist');
+      return stored ? JSON.parse(stored) : ['BTC', 'ETH', 'SOL'];
+    } catch {
+      return ['BTC', 'ETH', 'SOL'];
+    }
+  });
+
+  const [customThresholds, setCustomThresholds] = useState<Record<string, CustomAssetThreshold>>(() => {
+    try {
+      const stored = localStorage.getItem('sentinel_custom_thresholds');
+      return stored ? JSON.parse(stored) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const [customScanning, setCustomScanning] = useState<Record<string, boolean>>({});
+
   const [isFocused, setIsFocused] = useState<boolean>(false);
   const [refreshing, setRefreshing] = useState<boolean>(false);
+
+  // Synchronize watchlist changes from localStorage periodically
+  const syncWatchlist = useCallback(() => {
+    try {
+      const stored = localStorage.getItem('sentinel_watchlist');
+      if (stored) {
+        setWatchlist(JSON.parse(stored));
+      }
+    } catch (e) {
+      console.error('Failed to sync watchlist in AlertManager', e);
+    }
+  }, []);
+
+  const saveThresholds = (newThresholds: Record<string, CustomAssetThreshold>) => {
+    setCustomThresholds(newThresholds);
+    localStorage.setItem('sentinel_custom_thresholds', JSON.stringify(newThresholds));
+  };
+
+  const parseNumericPrice = useCallback((priceStr: string): number => {
+    if (!priceStr) return 0;
+    const cleaned = priceStr.replace(/,/g, '').match(/[-+]?[0-9]*\.?[0-9]+/);
+    return cleaned ? parseFloat(cleaned[0]) : 0;
+  }, []);
+
+  const calculateReportVolatility = useCallback((report: StructuredReport) => {
+    const { riskScore, confidence, riskAgentOutput, priceAgentOutput } = report;
+    
+    let baseVol = 30; // Low Risk base volatility
+    if (riskScore === 'HIGH') {
+      baseVol = 80;
+    } else if (riskScore === 'MEDIUM') {
+      baseVol = 55;
+    }
+
+    let uncertaintyFactor = (1 - confidence) * 15;
+    if (riskScore === 'HIGH') {
+      uncertaintyFactor = confidence * 15;
+    }
+
+    let dynamicTextBoost = 0;
+    const telemetryString = `${riskAgentOutput} ${priceAgentOutput}`.toLowerCase();
+    
+    if (telemetryString.includes('leverage') || telemetryString.includes('derivative')) {
+      dynamicTextBoost += 6;
+    }
+    if (telemetryString.includes('liquidation') || telemetryString.includes('cascade')) {
+      dynamicTextBoost += 8;
+    }
+    if (telemetryString.includes('breakout') || telemetryString.includes('exhaustion') || telemetryString.includes('divergence')) {
+      dynamicTextBoost += 5;
+    }
+    if (telemetryString.includes('stop-loss') || telemetryString.includes('risk profile')) {
+      dynamicTextBoost += 4;
+    }
+
+    const finalVol = Math.min(Math.max(baseVol + uncertaintyFactor + dynamicTextBoost, 10), 100);
+    return Math.round(finalVol);
+  }, []);
+
+  // Sync on mount and storage change events
+  useEffect(() => {
+    syncWatchlist();
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'sentinel_watchlist') {
+        syncWatchlist();
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, [syncWatchlist]);
 
   // Focus event listeners
   useEffect(() => {
@@ -293,6 +395,85 @@ export const AlertManager: React.FC<AlertManagerProps> = ({
   }, [apiData, lastReport, monitoredSymbol, cachedReports]);
 
   // --- Monitoring & Verification Loop ---
+  const checkCustomThresholds = useCallback((symbol: string, report: StructuredReport) => {
+    try {
+      const storedThresholds = localStorage.getItem('sentinel_custom_thresholds');
+      if (!storedThresholds) return;
+      
+      const thresholdsMap: Record<string, CustomAssetThreshold> = JSON.parse(storedThresholds);
+      const config = thresholdsMap[symbol];
+      if (!config) return;
+
+      const currentPrice = parseNumericPrice(report.priceAtAnalysis);
+      const currentVol = calculateReportVolatility(report);
+
+      // Check custom price threshold
+      if (config.priceThresholdEnabled && config.priceThresholdValue > 0) {
+        const limit = config.priceThresholdValue;
+        const direction = config.priceThresholdDirection;
+        const breached = direction === 'above' ? (currentPrice > limit) : (currentPrice < limit);
+
+        if (breached) {
+          const directionLabel = direction === 'above' ? 'EXCEEDS' : 'DROPS BELOW';
+          const directionSymbol = direction === 'above' ? '▲' : '▼';
+          const alertMsg = `[CUSTOM ALERT] Price of ${symbol} (${report.priceAtAnalysis}) ${directionLabel} your target threshold of $${limit.toFixed(2)}.`;
+          
+          addLog(symbol, currentVol, currentVol, alertMsg);
+          
+          if (enableBrowserNotif && browserNotifPermission === 'granted') {
+            try {
+              new Notification(`🔔 CUSTOM PRICE BREACH: ${symbol} ${directionSymbol}`, {
+                body: `Price is at ${report.priceAtAnalysis} (Target: $${limit.toFixed(2)} ${direction.toUpperCase()}).`,
+              });
+            } catch (e) {
+              console.error(e);
+            }
+          }
+
+          triggerToast(
+            `PRICE TARGET BREACHED // ${symbol}`,
+            `Price ${directionLabel} configured target threshold of $${limit.toFixed(2)}. Real-time: ${report.priceAtAnalysis}`,
+            'warn',
+            symbol,
+            currentVol
+          );
+        }
+      }
+
+      // Check custom volatility threshold
+      if (config.volatilityThresholdEnabled && config.volatilityThresholdValue > 0) {
+        const limit = config.volatilityThresholdValue;
+        const breached = currentVol > limit;
+
+        if (breached) {
+          const alertMsg = `[CUSTOM ALERT] Volatility of ${symbol} stands at ${currentVol}% which EXCEEDS your custom limit of ${limit}%.`;
+          
+          addLog(symbol, currentVol, limit, alertMsg);
+
+          if (enableBrowserNotif && browserNotifPermission === 'granted') {
+            try {
+              new Notification(`⚠️ CUSTOM VOLATILITY BREACH: ${symbol}`, {
+                body: `Volatility stands at ${currentVol}% (Custom Limit: ${limit}%).`,
+              });
+            } catch (e) {
+              console.error(e);
+            }
+          }
+
+          triggerToast(
+            `VOLATILITY BREACHED // ${symbol}`,
+            `Custom Volatility Limit breached! Current: ${currentVol}% (Configured: ${limit}%).`,
+            'danger',
+            symbol,
+            currentVol
+          );
+        }
+      }
+    } catch (err) {
+      console.error('Error evaluating custom thresholds:', err);
+    }
+  }, [enableBrowserNotif, browserNotifPermission, triggerToast, addLog, parseNumericPrice, calculateReportVolatility]);
+
   // Evaluate volatility whenever data updates and trigger necessary alerts
   const evaluateAlertCondition = useCallback((report: StructuredReport, symbol: string, vol: number) => {
     const threshold = volatilityThreshold;
@@ -334,7 +515,10 @@ export const AlertManager: React.FC<AlertManagerProps> = ({
         vol
       );
     }
-  }, [volatilityThreshold, enableBrowserNotif, browserNotifPermission, triggerToast, addLog]);
+
+    // Evaluate custom thresholds on watchlist symbols
+    checkCustomThresholds(symbol, report);
+  }, [volatilityThreshold, enableBrowserNotif, browserNotifPermission, triggerToast, addLog, checkCustomThresholds]);
 
   // Cache reports and coordinate live evaluations
   useEffect(() => {
@@ -365,6 +549,25 @@ export const AlertManager: React.FC<AlertManagerProps> = ({
       }, 300);
     } else {
       await fetchMarketAnalysis(symbol);
+    }
+  };
+
+  const handleScanWatchlistAsset = async (symbol: string) => {
+    setCustomScanning(prev => ({ ...prev, [symbol]: true }));
+    try {
+      const report = await fetchMarketAnalysis(symbol);
+      if (report) {
+        setCachedReports(prev => ({
+          ...prev,
+          [symbol]: report
+        }));
+        const vol = calculateReportVolatility(report);
+        checkCustomThresholds(symbol, report);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setCustomScanning(prev => ({ ...prev, [symbol]: false }));
     }
   };
 
@@ -1010,6 +1213,355 @@ export const AlertManager: React.FC<AlertManagerProps> = ({
               </span>
             </div>
           </div>
+        </div>
+
+        {/* WATCHLIST CUSTOM THRESHOLDS SERVICE */}
+        <div
+          style={{
+            background: colors.background,
+            border: `1px solid ${colors.borderMuted}`,
+            borderRadius: '8px',
+            padding: spacing.md,
+            marginTop: spacing.lg,
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              borderBottom: `1px solid ${colors.borderMuted}`,
+              paddingBottom: spacing.sm,
+              marginBottom: spacing.md,
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  fontFamily: 'monospace',
+                  fontSize: '9px',
+                  color: colors.accentAmber,
+                  letterSpacing: '0.15em',
+                  textTransform: 'uppercase',
+                }}
+              >
+                TACTICAL BOUNDS MONITOR // LOCAL STORAGE PERSISTENCE
+              </div>
+              <h4
+                style={{
+                  fontSize: '14px',
+                  fontWeight: 'bold',
+                  margin: '4px 0 0 0',
+                  color: colors.textPrimary,
+                  letterSpacing: '-0.01em',
+                }}
+              >
+                Watchlist Custom Thresholds Service
+              </h4>
+            </div>
+            <button
+              onClick={syncWatchlist}
+              style={{
+                background: 'rgba(255, 179, 0, 0.08)',
+                border: `1px solid ${colors.accentAmber}`,
+                color: colors.accentAmber,
+                padding: '4px 10px',
+                borderRadius: '4px',
+                fontFamily: 'monospace',
+                fontSize: '10px',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease',
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255, 179, 0, 0.15)'}
+              onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255, 179, 0, 0.08)'}
+            >
+              SYNC WATCHLIST
+            </button>
+          </div>
+
+          {watchlist.length === 0 ? (
+            <div
+              style={{
+                textAlign: 'center',
+                padding: spacing.lg,
+                background: colors.surface,
+                borderRadius: '6px',
+                border: `1px dashed ${colors.borderMuted}`,
+              }}
+            >
+              <span style={{ fontSize: '18px', display: 'block', marginBottom: '4px' }}>🛡️</span>
+              <span style={{ fontSize: '11px', fontFamily: 'monospace', color: colors.textSecondary }}>
+                WATCHLIST SERVICE STANDBY
+              </span>
+              <p style={{ fontSize: '10px', color: colors.textMuted, margin: '4px 0 0 0', fontFamily: 'monospace' }}>
+                Please add tickers using the Watchlist Manager in Public Signals to configure customized tactical price/volatility alerts.
+              </p>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.md }}>
+              {watchlist.map((symbol) => {
+                const config = customThresholds[symbol] || {
+                  symbol,
+                  priceThresholdEnabled: false,
+                  priceThresholdValue: 0,
+                  priceThresholdDirection: 'above',
+                  volatilityThresholdEnabled: false,
+                  volatilityThresholdValue: 65,
+                };
+
+                const report = cachedReports[symbol];
+                const currentPrice = report ? report.priceAtAnalysis : 'AWAITING SCAN';
+                const currentVol = report ? `${calculateReportVolatility(report)}%` : 'AWAITING SCAN';
+                const isScanning = customScanning[symbol] || false;
+
+                const handleTogglePrice = () => {
+                  const updated = {
+                    ...config,
+                    priceThresholdEnabled: !config.priceThresholdEnabled,
+                  };
+                  saveThresholds({ ...customThresholds, [symbol]: updated });
+                };
+
+                const handlePriceValueChange = (val: number) => {
+                  const updated = {
+                    ...config,
+                    priceThresholdValue: val,
+                  };
+                  saveThresholds({ ...customThresholds, [symbol]: updated });
+                };
+
+                const handlePriceDirectionChange = (dir: 'above' | 'below') => {
+                  const updated = {
+                    ...config,
+                    priceThresholdDirection: dir,
+                  };
+                  saveThresholds({ ...customThresholds, [symbol]: updated });
+                };
+
+                const handleToggleVol = () => {
+                  const updated = {
+                    ...config,
+                    volatilityThresholdEnabled: !config.volatilityThresholdEnabled,
+                  };
+                  saveThresholds({ ...customThresholds, [symbol]: updated });
+                };
+
+                const handleVolValueChange = (val: number) => {
+                  const updated = {
+                    ...config,
+                    volatilityThresholdValue: val,
+                  };
+                  saveThresholds({ ...customThresholds, [symbol]: updated });
+                };
+
+                return (
+                  <div
+                    key={symbol}
+                    style={{
+                      background: colors.surface,
+                      border: `1px solid ${colors.borderMuted}`,
+                      borderRadius: '6px',
+                      padding: spacing.md,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: spacing.sm,
+                    }}
+                  >
+                    {/* Row Header */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        borderBottom: `1px solid ${colors.borderMuted}`,
+                        paddingBottom: '6px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: spacing.sm }}>
+                        <span
+                          style={{
+                            fontFamily: 'monospace',
+                            fontWeight: 'bold',
+                            fontSize: '13px',
+                            color: colors.textPrimary,
+                          }}
+                        >
+                          {symbol}
+                        </span>
+                        <span
+                          style={{
+                            fontFamily: 'monospace',
+                            fontSize: '10px',
+                            color: colors.textMuted,
+                          }}
+                        >
+                          Price: <b style={{ color: colors.textSecondary }}>{currentPrice}</b> | Vol: <b style={{ color: colors.textSecondary }}>{currentVol}</b>
+                        </span>
+                      </div>
+
+                      <button
+                        onClick={() => handleScanWatchlistAsset(symbol)}
+                        disabled={isScanning}
+                        style={{
+                          background: 'transparent',
+                          border: `1px solid ${isScanning ? colors.border : colors.accentBlue}`,
+                          color: isScanning ? colors.textMuted : colors.accentBlue,
+                          padding: '2px 8px',
+                          borderRadius: '4px',
+                          fontFamily: 'monospace',
+                          fontSize: '10px',
+                          fontWeight: 'bold',
+                          cursor: isScanning ? 'default' : 'pointer',
+                        }}
+                      >
+                        {isScanning ? 'EVALUATING...' : 'EVALUATE LIMITS'}
+                      </button>
+                    </div>
+
+                    {/* Row Controls */}
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                        gap: spacing.md,
+                      }}
+                    >
+                      {/* Price Control Block */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span style={{ fontSize: '10px', fontFamily: 'monospace', color: colors.textSecondary, fontWeight: 'bold' }}>
+                            PRICE THRESHOLD ALERTS
+                          </span>
+                          <button
+                            onClick={handleTogglePrice}
+                            style={{
+                              background: config.priceThresholdEnabled ? colors.accentGreen : colors.borderMuted,
+                              border: 'none',
+                              borderRadius: '8px',
+                              width: '32px',
+                              height: '16px',
+                              position: 'relative',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <div
+                              style={{
+                                background: colors.background,
+                                borderRadius: '50%',
+                                width: '10px',
+                                height: '10px',
+                                position: 'absolute',
+                                top: '3px',
+                                left: config.priceThresholdEnabled ? '19px' : '3px',
+                                transition: 'left 0.2s ease',
+                              }}
+                            />
+                          </button>
+                        </div>
+
+                        {config.priceThresholdEnabled && (
+                          <div style={{ display: 'flex', gap: spacing.xs }}>
+                            <select
+                              value={config.priceThresholdDirection}
+                              onChange={(e) => handlePriceDirectionChange(e.target.value as any)}
+                              style={{
+                                background: colors.background,
+                                border: `1px solid ${colors.border}`,
+                                color: colors.textPrimary,
+                                fontFamily: 'monospace',
+                                fontSize: '11px',
+                                padding: '4px 6px',
+                                borderRadius: '4px',
+                                outline: 'none',
+                              }}
+                            >
+                              <option value="above">Above (↗)</option>
+                              <option value="below">Below (↘)</option>
+                            </select>
+                            <input
+                              type="number"
+                              placeholder="Target Price $"
+                              value={config.priceThresholdValue || ''}
+                              onChange={(e) => handlePriceValueChange(parseFloat(e.target.value) || 0)}
+                              style={{
+                                flex: 1,
+                                background: colors.background,
+                                border: `1px solid ${colors.border}`,
+                                color: colors.textPrimary,
+                                fontFamily: 'monospace',
+                                fontSize: '11px',
+                                padding: '4px 8px',
+                                borderRadius: '4px',
+                                outline: 'none',
+                              }}
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Volatility Control Block */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span style={{ fontSize: '10px', fontFamily: 'monospace', color: colors.textSecondary, fontWeight: 'bold' }}>
+                            VOLATILITY LIMIT ALERTS
+                          </span>
+                          <button
+                            onClick={handleToggleVol}
+                            style={{
+                              background: config.volatilityThresholdEnabled ? colors.accentGreen : colors.borderMuted,
+                              border: 'none',
+                              borderRadius: '8px',
+                              width: '32px',
+                              height: '16px',
+                              position: 'relative',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <div
+                              style={{
+                                background: colors.background,
+                                borderRadius: '50%',
+                                width: '10px',
+                                height: '10px',
+                                position: 'absolute',
+                                top: '3px',
+                                left: config.volatilityThresholdEnabled ? '19px' : '3px',
+                                transition: 'left 0.2s ease',
+                              }}
+                            />
+                          </button>
+                        </div>
+
+                        {config.volatilityThresholdEnabled && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9px', fontFamily: 'monospace', color: colors.textMuted }}>
+                              <span>Limit Level:</span>
+                              <span style={{ color: colors.accentBlue, fontWeight: 'bold' }}>{config.volatilityThresholdValue}%</span>
+                            </div>
+                            <input
+                              type="range"
+                              min="20"
+                              max="90"
+                              value={config.volatilityThresholdValue}
+                              onChange={(e) => handleVolValueChange(parseInt(e.target.value))}
+                              style={{
+                                width: '100%',
+                                accentColor: colors.accentBlue,
+                                background: colors.border,
+                                height: '3px',
+                                cursor: 'pointer',
+                              }}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Section 3: Telemetry Log Terminal Feed */}
