@@ -1282,6 +1282,17 @@ fun TerminalTabContent(
                                 viewModel.runAnalysis(viewModel.currentSymbolInput)
                                 focusManager.clearFocus()
                             }),
+                            trailingIcon = {
+                                if (viewModel.currentSymbolInput.isNotEmpty()) {
+                                    IconButton(onClick = { viewModel.currentSymbolInput = "" }) {
+                                        Icon(
+                                            imageVector = Icons.Default.Clear,
+                                            contentDescription = "Clear Ticker Input",
+                                            tint = TextSecondary
+                                        )
+                                    }
+                                }
+                            },
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = DarkSurfaceElevated,
                                 unfocusedContainerColor = DarkSurfaceElevated,
@@ -2323,6 +2334,19 @@ fun WatchlistTabContent(
                         onValueChange = { addWordInput = it },
                         placeholder = { Text("E.g., COPPER, NVDA", color = TextDisabled) },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                        trailingIcon = {
+                            if (addWordInput.isNotEmpty()) {
+                                IconButton(onClick = { addWordInput = "" }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Clear,
+                                        contentDescription = "Clear Symbol Input",
+                                        tint = TextSecondary
+                                    )
+                                }
+                            }
+                        },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = DarkSurfaceElevated,
                             unfocusedContainerColor = DarkSurfaceElevated,
@@ -3767,6 +3791,7 @@ fun TrustLedgerSignalCard(signal: SignalOutcome) {
 @Composable
 fun PremiumTabContent(viewModel: SentinelViewModel) {
     val scrollState = rememberScrollState()
+    val focusManager = LocalFocusManager.current
 
     Column(
         modifier = Modifier
@@ -3862,6 +3887,19 @@ fun PremiumTabContent(viewModel: SentinelViewModel) {
                         label = { Text("Enter B2B Firm Header Label", color = TextSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace) },
                         placeholder = { Text("E.g., Olympus Capital Systems Inc.", color = TextDisabled, fontSize = 11.sp, fontFamily = FontFamily.Monospace) },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                        trailingIcon = {
+                            if (viewModel.customB2BLogo.isNotEmpty()) {
+                                IconButton(onClick = { viewModel.customB2BLogo = "" }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Clear,
+                                        contentDescription = "Clear B2B Firm Header Label",
+                                        tint = TextSecondary
+                                    )
+                                }
+                            }
+                        },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = DarkSurfaceElevated,
                             unfocusedContainerColor = DarkSurfaceElevated,
