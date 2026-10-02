@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -1277,7 +1278,10 @@ fun TerminalTabContent(
                             onValueChange = { viewModel.currentSymbolInput = it },
                             placeholder = { Text("E.g., SOL, AAPL, SPY, BTC", color = TextDisabled) },
                             singleLine = true,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Characters,
+                                imeAction = ImeAction.Search
+                            ),
                             keyboardActions = KeyboardActions(onSearch = {
                                 viewModel.runAnalysis(viewModel.currentSymbolInput)
                                 focusManager.clearFocus()
@@ -1376,7 +1380,8 @@ fun TerminalTabContent(
                 skewAmountDp = 12.dp,
                 cutCorners = true,
                 borderColor = CardBorder,
-                backgroundColor = DarkSurface
+                backgroundColor = DarkSurface,
+                onClick = { viewModel.isHonestyModeActive = !viewModel.isHonestyModeActive }
             ) {
                 Row(
                     modifier = Modifier
@@ -2323,6 +2328,21 @@ fun WatchlistTabContent(
                         onValueChange = { addWordInput = it },
                         placeholder = { Text("E.g., COPPER, NVDA", color = TextDisabled) },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Characters,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(onDone = {
+                            if (addWordInput.isNotBlank()) {
+                                viewModel.addWatchlistItem(
+                                    addWordInput.trim().uppercase(),
+                                    addWordInput.trim().uppercase() + " Index",
+                                    selectCategory
+                                )
+                                addWordInput = ""
+                                focusManager.clearFocus()
+                            }
+                        }),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = DarkSurfaceElevated,
                             unfocusedContainerColor = DarkSurfaceElevated,
