@@ -2323,6 +2323,18 @@ fun WatchlistTabContent(
                         onValueChange = { addWordInput = it },
                         placeholder = { Text("E.g., COPPER, NVDA", color = TextDisabled) },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = {
+                            if (addWordInput.isNotBlank()) {
+                                viewModel.addWatchlistItem(
+                                    addWordInput.trim().uppercase(),
+                                    addWordInput.trim().uppercase() + " Index",
+                                    selectCategory
+                                )
+                                addWordInput = ""
+                            }
+                            focusManager.clearFocus()
+                        }),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = DarkSurfaceElevated,
                             unfocusedContainerColor = DarkSurfaceElevated,
@@ -3767,6 +3779,7 @@ fun TrustLedgerSignalCard(signal: SignalOutcome) {
 @Composable
 fun PremiumTabContent(viewModel: SentinelViewModel) {
     val scrollState = rememberScrollState()
+    val focusManager = LocalFocusManager.current
 
     Column(
         modifier = Modifier
@@ -3862,6 +3875,8 @@ fun PremiumTabContent(viewModel: SentinelViewModel) {
                         label = { Text("Enter B2B Firm Header Label", color = TextSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace) },
                         placeholder = { Text("E.g., Olympus Capital Systems Inc.", color = TextDisabled, fontSize = 11.sp, fontFamily = FontFamily.Monospace) },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = DarkSurfaceElevated,
                             unfocusedContainerColor = DarkSurfaceElevated,
