@@ -1,0 +1,3 @@
+sed -i 's/items(reportHistory.take(5), key = { it.id }) { report ->/\/\/ Added keys to prevent unnecessary recompositions\n            items(reportHistory.take(5), key = { it.id }) { report ->/' app/src/main/java/com/example/ui/TerminalScreen.kt
+sed -i 's/items(watchlist, key = { it.symbol }) { item ->/\/\/ Added keys to prevent unnecessary recompositions\n                    items(watchlist, key = { it.symbol }) { item ->/' app/src/main/java/com/example/ui/TerminalScreen.kt
+sed -i 's/items(signals, key = { it.id }) { signal ->/\/\/ Added keys to prevent unnecessary recompositions\n            items(signals, key = { it.id }) { signal ->/' app/src/main/java/com/example/ui/TerminalScreen.kt
