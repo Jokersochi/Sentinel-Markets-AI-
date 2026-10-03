@@ -1542,7 +1542,7 @@ fun TerminalEmptyState(title: String, message: String) {
         ) {
             Icon(
                 imageVector = Icons.Default.Search,
-                contentDescription = null,
+                contentDescription = "Search",
                 tint = TextDisabled,
                 modifier = Modifier
                     .size(48.dp)
@@ -2106,7 +2106,7 @@ fun BriefTabContent(viewModel: SentinelViewModel) {
                         )
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Refresh, contentDescription = null, tint = Color001D36)
+                            Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = Color001D36)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "COMPILE DECK LIVE OVER WATCHLIST COHORT",
@@ -2323,6 +2323,8 @@ fun WatchlistTabContent(
                         onValueChange = { addWordInput = it },
                         placeholder = { Text("E.g., COPPER, NVDA", color = TextDisabled) },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = DarkSurfaceElevated,
                             unfocusedContainerColor = DarkSurfaceElevated,
@@ -3767,6 +3769,7 @@ fun TrustLedgerSignalCard(signal: SignalOutcome) {
 @Composable
 fun PremiumTabContent(viewModel: SentinelViewModel) {
     val scrollState = rememberScrollState()
+    val focusManager = LocalFocusManager.current
 
     Column(
         modifier = Modifier
@@ -3862,6 +3865,8 @@ fun PremiumTabContent(viewModel: SentinelViewModel) {
                         label = { Text("Enter B2B Firm Header Label", color = TextSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace) },
                         placeholder = { Text("E.g., Olympus Capital Systems Inc.", color = TextDisabled, fontSize = 11.sp, fontFamily = FontFamily.Monospace) },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = DarkSurfaceElevated,
                             unfocusedContainerColor = DarkSurfaceElevated,
