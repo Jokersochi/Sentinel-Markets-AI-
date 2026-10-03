@@ -1514,7 +1514,8 @@ fun TerminalTabContent(
                 )
             }
 
-            items(reportHistory.take(5)) { report ->
+            // Added keys to prevent unnecessary recompositions
+            items(reportHistory.take(5), key = { it.id }) { report ->
                 HistoryReportItemCard(report = report, onDeleteReport = { viewModel.deleteReport(report.id) })
             }
         }
@@ -2418,7 +2419,8 @@ fun WatchlistTabContent(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    items(watchlist) { item ->
+                    // Added keys to prevent unnecessary recompositions
+                    items(watchlist, key = { it.symbol }) { item ->
                         WatchlistItemRow(
                             item = item,
                             onAnalyzeSymbol = {
@@ -3596,7 +3598,8 @@ fun LedgerTabContent(
                 )
             }
         } else {
-            items(signals) { signal ->
+            // Added keys to prevent unnecessary recompositions
+            items(signals, key = { it.id }) { signal ->
                 TrustLedgerSignalCard(signal = signal)
             }
         }
