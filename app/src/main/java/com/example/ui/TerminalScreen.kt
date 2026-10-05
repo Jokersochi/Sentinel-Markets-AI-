@@ -2323,6 +2323,18 @@ fun WatchlistTabContent(
                         onValueChange = { addWordInput = it },
                         placeholder = { Text("E.g., COPPER, NVDA", color = TextDisabled) },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = {
+                            if (addWordInput.isNotBlank()) {
+                                viewModel.addWatchlistItem(
+                                    addWordInput.trim().uppercase(),
+                                    addWordInput.trim().uppercase() + " Index",
+                                    selectCategory
+                                )
+                                addWordInput = ""
+                                focusManager.clearFocus()
+                            }
+                        }),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = DarkSurfaceElevated,
                             unfocusedContainerColor = DarkSurfaceElevated,
