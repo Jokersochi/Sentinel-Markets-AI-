@@ -1279,9 +1279,26 @@ fun TerminalTabContent(
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = {
-                                viewModel.runAnalysis(viewModel.currentSymbolInput)
-                                focusManager.clearFocus()
+                                if (viewModel.currentSymbolInput.isNotBlank() && viewModel.analysisState !is AnalysisUiState.Loading) {
+                                    viewModel.runAnalysis(viewModel.currentSymbolInput)
+                                    focusManager.clearFocus()
+                                }
                             }),
+                            trailingIcon = {
+                                if (viewModel.currentSymbolInput.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = { viewModel.currentSymbolInput = "" },
+                                        modifier = Modifier.size(24.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Clear,
+                                            contentDescription = "Clear input",
+                                            tint = TextDisabled,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            },
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = DarkSurfaceElevated,
                                 unfocusedContainerColor = DarkSurfaceElevated,
@@ -1307,17 +1324,28 @@ fun TerminalTabContent(
                                 viewModel.runAnalysis(viewModel.currentSymbolInput)
                                 focusManager.clearFocus()
                             },
+                            enabled = viewModel.currentSymbolInput.isNotBlank() && viewModel.analysisState !is AnalysisUiState.Loading,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = AccentElectricBlue,
-                                contentColor = Color001D36
+                                contentColor = Color001D36,
+                                disabledContainerColor = DarkSurfaceElevated,
+                                disabledContentColor = TextDisabled
                             ),
                             shape = RoundedCornerShape(28.dp),
                             modifier = Modifier
                                 .height(56.dp)
                                 .testTag("submit_button")
                         ) {
+                            if (viewModel.analysisState is AnalysisUiState.Loading) {
+                                CircularProgressIndicator(
+                                    color = TextDisabled,
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                            }
                             Text(
-                                "ANALYZE",
+                                if (viewModel.analysisState is AnalysisUiState.Loading) "ANALYZING..." else "ANALYZE",
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace
                             )
