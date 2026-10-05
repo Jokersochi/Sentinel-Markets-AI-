@@ -57,6 +57,8 @@ import com.example.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import kotlinx.coroutines.delay
 import androidx.compose.ui.input.pointer.pointerInput
@@ -1381,6 +1383,11 @@ fun TerminalTabContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .toggleable(
+                            value = viewModel.isHonestyModeActive,
+                            onValueChange = { viewModel.isHonestyModeActive = it },
+                            role = Role.Switch
+                        )
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -1415,7 +1422,7 @@ fun TerminalTabContent(
 
                     Switch(
                         checked = viewModel.isHonestyModeActive,
-                        onCheckedChange = { viewModel.isHonestyModeActive = it },
+                        onCheckedChange = null,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = DarkBackground,
                             checkedTrackColor = AccentElectricBlue,
@@ -3878,7 +3885,14 @@ fun PremiumTabContent(viewModel: SentinelViewModel) {
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = viewModel.isWhiteLabelConfigured,
+                                onValueChange = { viewModel.isWhiteLabelConfigured = it },
+                                role = Role.Switch
+                            )
+                            .padding(vertical = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -3890,7 +3904,7 @@ fun PremiumTabContent(viewModel: SentinelViewModel) {
                         )
                         Switch(
                             checked = viewModel.isWhiteLabelConfigured,
-                            onCheckedChange = { viewModel.isWhiteLabelConfigured = it },
+                            onCheckedChange = null,
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = DarkBackground,
                                 checkedTrackColor = AccentElectricBlue
