@@ -1514,7 +1514,12 @@ fun TerminalTabContent(
                 )
             }
 
-            items(reportHistory.take(5)) { report ->
+            // ⚡ Bolt: Provide a stable key based on the report ID to avoid unnecessary
+            // list recompositions and improve LazyColumn rendering performance.
+            items(
+                items = reportHistory.take(5),
+                key = { it.id }
+            ) { report ->
                 HistoryReportItemCard(report = report, onDeleteReport = { viewModel.deleteReport(report.id) })
             }
         }
@@ -2418,7 +2423,12 @@ fun WatchlistTabContent(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    items(watchlist) { item ->
+                    // ⚡ Bolt: Provide a stable key based on the symbol to avoid unnecessary
+                    // list recompositions and improve LazyColumn rendering performance.
+                    items(
+                        items = watchlist,
+                        key = { it.symbol }
+                    ) { item ->
                         WatchlistItemRow(
                             item = item,
                             onAnalyzeSymbol = {
@@ -3596,7 +3606,12 @@ fun LedgerTabContent(
                 )
             }
         } else {
-            items(signals) { signal ->
+            // ⚡ Bolt: Provide a stable key based on the signal ID to avoid unnecessary
+            // list recompositions and improve LazyColumn rendering performance.
+            items(
+                items = signals,
+                key = { it.id }
+            ) { signal ->
                 TrustLedgerSignalCard(signal = signal)
             }
         }
