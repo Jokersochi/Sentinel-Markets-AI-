@@ -1,0 +1,4 @@
+## 2024-05-24 - [CRITICAL] Prevent API Key Leakage in Production Logs
+**Vulnerability:** OkHttp `HttpLoggingInterceptor` was hardcoded to `Level.BODY` in all build variants, meaning all API requests, including those with sensitive tokens and API keys (like the Gemini API Key), were being printed in plaintext to the Android Logcat. This data could be exposed via crash reporters, system logs, or locally stored log files in production.
+**Learning:** Never hardcode network logging to anything other than `Level.NONE` in release builds. Always conditionally configure `HttpLoggingInterceptor` to be noisy *only* in `BuildConfig.DEBUG` environments to prevent sensitive data leakage.
+**Prevention:** Always verify that `HttpLoggingInterceptor.level` is checking the build variant (e.g., `if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE`).
