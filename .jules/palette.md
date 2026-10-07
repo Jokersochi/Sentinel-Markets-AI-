@@ -1,0 +1,3 @@
+## 2024-05-24 - Accessible Switch Touch Targets in Jetpack Compose
+**Learning:** By default, Jetpack Compose `Switch` components have a small touch target and their text labels are not associated with them for screen readers. Users tapping the label will not toggle the switch.
+**Action:** Apply `Modifier.toggleable` with `Role.Switch` to the parent `Row` of a `Switch` and its text label, and pass `onCheckedChange = null` to the `Switch` itself. This expands the touch target to the entire row and provides proper semantics for screen readers.
