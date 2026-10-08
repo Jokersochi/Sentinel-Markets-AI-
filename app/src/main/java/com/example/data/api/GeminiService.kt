@@ -84,8 +84,9 @@ object RetrofitClient {
         .addLast(KotlinJsonAdapterFactory())
         .build()
 
+    // 🛡️ Sentinel: Prevent sensitive data (like API keys) from leaking into Logcat in production
     private val logger = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
     }
 
     private val okHttpClient = OkHttpClient.Builder()
