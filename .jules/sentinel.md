@@ -1,0 +1,4 @@
+## 2024-06-11 - Sensitive API Key Leakage in Retrofit/OkHttp Logs
+**Vulnerability:** The OkHttp `HttpLoggingInterceptor` was hardcoded to `Level.BODY` for all builds, which causes the full request, including URLs with sensitive API keys in query parameters (e.g., `?key=...`), to be logged in cleartext to Logcat, where other apps or users could intercept them.
+**Learning:** Developers often leave network logging enabled in production for easier debugging, but in Android, Logcat output can be exposed. Retrofit/OkHttp intercepts log the exact request URL, which contains API keys if they are passed via query parameters as opposed to Headers.
+**Prevention:** Always conditionally configure `HttpLoggingInterceptor` to use `Level.BODY` only in `BuildConfig.DEBUG` environments and `Level.NONE` in release/production builds to prevent sensitive data leakage.
