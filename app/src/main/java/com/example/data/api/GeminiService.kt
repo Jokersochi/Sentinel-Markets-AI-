@@ -85,7 +85,12 @@ object RetrofitClient {
         .build()
 
     private val logger = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        // SECURITY: Only log HTTP bodies in debug mode to prevent API key and PII leakage in production Logcat.
+        level = if (BuildConfig.DEBUG) {
+            HttpLoggingInterceptor.Level.BODY
+        } else {
+            HttpLoggingInterceptor.Level.NONE
+        }
     }
 
     private val okHttpClient = OkHttpClient.Builder()
