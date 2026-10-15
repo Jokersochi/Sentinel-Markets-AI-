@@ -1,0 +1,3 @@
+## 2024-03-24 - Compose Switch Touch Target Accessibility
+**Learning:** In Jetpack Compose, wrapping a Switch with a Row that has `Modifier.toggleable` with `Role.Switch`, and passing `onCheckedChange = null` to the `Switch` itself, effectively enlarges the touch target area and provides proper semantics for screen readers, unlike applying clicks directly to just the Switch.
+**Action:** Always apply `Modifier.toggleable` with `Role.Switch` to the parent container of a Switch when a text label is present, and set `onCheckedChange` to `null` on the Switch to ensure a larger, accessible touch target and proper accessibility semantics.
