@@ -1,0 +1,3 @@
+## 2024-05-19 - Accessible Touch Targets for Jetpack Compose Switches
+**Learning:** By default, Jetpack Compose `Switch` components only have their own visible bounding box as a touch target, making them difficult to tap accurately. When a switch is accompanied by a text label in a `Row`, the semantic and interactive meaning is confusing for screen readers and touch users alike.
+**Action:** Always wrap the `Switch` and its accompanying text label within a parent `Row` and apply `Modifier.toggleable` with `Role.Switch`. Crucially, set `onCheckedChange = null` on the inner `Switch` itself to avoid conflicting event handlers and ensure the entire row acts as a single, accessible interactive element.
