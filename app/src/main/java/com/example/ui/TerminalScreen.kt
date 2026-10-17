@@ -6,6 +6,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -1381,6 +1382,11 @@ fun TerminalTabContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .toggleable(
+                            value = viewModel.isHonestyModeActive,
+                            role = androidx.compose.ui.semantics.Role.Switch,
+                            onValueChange = { viewModel.isHonestyModeActive = it }
+                        )
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -1415,7 +1421,7 @@ fun TerminalTabContent(
 
                     Switch(
                         checked = viewModel.isHonestyModeActive,
-                        onCheckedChange = { viewModel.isHonestyModeActive = it },
+                        onCheckedChange = null,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = DarkBackground,
                             checkedTrackColor = AccentElectricBlue,
@@ -2204,7 +2210,14 @@ fun BriefTabContent(viewModel: SentinelViewModel) {
                     HorizontalDivider(color = CardBorder, thickness = 1.dp)
                     Spacer(modifier = Modifier.height(10.dp))
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = viewModel.isWhiteLabelConfigured,
+                                role = androidx.compose.ui.semantics.Role.Switch,
+                                onValueChange = { viewModel.isWhiteLabelConfigured = it }
+                            )
+                            .padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -2909,7 +2922,14 @@ fun ContributorRatingWidget(signals: List<SignalOutcome>, viewModel: SentinelVie
                         .padding(14.dp)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = viewModel.isWhiteLabelConfigured,
+                                role = androidx.compose.ui.semantics.Role.Switch,
+                                onValueChange = { viewModel.isWhiteLabelConfigured = it }
+                            )
+                            .padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -3366,7 +3386,14 @@ fun MarketSentimentHeatmapWidget(
                         .padding(10.dp)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = viewModel.isWhiteLabelConfigured,
+                                role = androidx.compose.ui.semantics.Role.Switch,
+                                onValueChange = { viewModel.isWhiteLabelConfigured = it }
+                            )
+                            .padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -3878,7 +3905,14 @@ fun PremiumTabContent(viewModel: SentinelViewModel) {
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = viewModel.isWhiteLabelConfigured,
+                                role = androidx.compose.ui.semantics.Role.Switch,
+                                onValueChange = { viewModel.isWhiteLabelConfigured = it }
+                            )
+                            .padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -3890,7 +3924,7 @@ fun PremiumTabContent(viewModel: SentinelViewModel) {
                         )
                         Switch(
                             checked = viewModel.isWhiteLabelConfigured,
-                            onCheckedChange = { viewModel.isWhiteLabelConfigured = it },
+                            onCheckedChange = null,
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = DarkBackground,
                                 checkedTrackColor = AccentElectricBlue
