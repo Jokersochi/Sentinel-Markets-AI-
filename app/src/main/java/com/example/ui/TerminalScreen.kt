@@ -1514,7 +1514,9 @@ fun TerminalTabContent(
                 )
             }
 
-            items(reportHistory.take(5)) { report ->
+            // ⚡ Bolt Performance Optimization:
+            // Providing stable keys prevents unnecessary recomposition of unchanged items during list updates
+            items(items = reportHistory.take(5), key = { it.id }) { report ->
                 HistoryReportItemCard(report = report, onDeleteReport = { viewModel.deleteReport(report.id) })
             }
         }
@@ -2418,7 +2420,9 @@ fun WatchlistTabContent(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    items(watchlist) { item ->
+                    // ⚡ Bolt Performance Optimization:
+                    // Using stable symbol as key prevents expensive full-list recompositions when watchlist items change
+                    items(items = watchlist, key = { it.symbol }) { item ->
                         WatchlistItemRow(
                             item = item,
                             onAnalyzeSymbol = {
@@ -3596,7 +3600,9 @@ fun LedgerTabContent(
                 )
             }
         } else {
-            items(signals) { signal ->
+            // ⚡ Bolt Performance Optimization:
+            // Providing stable keys prevents unnecessary recomposition of unchanged items when new signals are added
+            items(items = signals, key = { it.id }) { signal ->
                 TrustLedgerSignalCard(signal = signal)
             }
         }
