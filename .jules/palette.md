@@ -1,0 +1,3 @@
+## 2024-10-24 - Accessible Switch Toggles in Jetpack Compose
+**Learning:** When using Jetpack Compose `Switch` components within a larger touch target like a `Row`, relying solely on the Switch's internal `onCheckedChange` creates an inaccessible experience because screen readers only announce the toggle itself, not the associated text label.
+**Action:** Always apply `Modifier.toggleable` with `Role.Switch` to the parent `Row` containing both the label and the `Switch`, and pass `onCheckedChange = null` to the `Switch` component itself to prevent duplicate semantics and ensure the entire row acts as a single, fully described interactive element.
