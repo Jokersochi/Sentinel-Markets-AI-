@@ -19,7 +19,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -1381,6 +1383,11 @@ fun TerminalTabContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .toggleable(
+                            value = viewModel.isHonestyModeActive,
+                            onValueChange = { viewModel.isHonestyModeActive = it },
+                            role = Role.Switch
+                        )
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -1415,7 +1422,7 @@ fun TerminalTabContent(
 
                     Switch(
                         checked = viewModel.isHonestyModeActive,
-                        onCheckedChange = { viewModel.isHonestyModeActive = it },
+                        onCheckedChange = null,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = DarkBackground,
                             checkedTrackColor = AccentElectricBlue,
