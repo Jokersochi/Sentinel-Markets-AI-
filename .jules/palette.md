@@ -1,0 +1,3 @@
+## 2024-10-22 - [Jetpack Compose Switch Touch Targets & Screen Reader Support]
+**Learning:** In Jetpack Compose, the standalone `Switch` component has a very small touch target and handles its own semantics, which can make it hard for users with motor impairments to activate and disjointed for screen reader users when a text label is nearby.
+**Action:** When creating accessible Switch elements, always apply `Modifier.toggleable(value = ..., onValueChange = ..., role = Role.Switch)` to the encompassing parent `Row` (along with padding) to dramatically increase the touch target size, and set `onCheckedChange = null` on the inner `Switch` component so it relies entirely on the parent's toggleable implementation.
