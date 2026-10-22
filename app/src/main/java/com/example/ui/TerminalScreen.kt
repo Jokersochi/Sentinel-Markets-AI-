@@ -1514,7 +1514,11 @@ fun TerminalTabContent(
                 )
             }
 
-            items(reportHistory.take(5)) { report ->
+            // ⚡ Bolt: Provide unique key to prevent unnecessary list recompositions
+            items(
+                items = reportHistory.take(5),
+                key = { report -> report.id }
+            ) { report ->
                 HistoryReportItemCard(report = report, onDeleteReport = { viewModel.deleteReport(report.id) })
             }
         }
@@ -2418,7 +2422,11 @@ fun WatchlistTabContent(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    items(watchlist) { item ->
+                    // ⚡ Bolt: Provide unique key to prevent unnecessary list recompositions
+                    items(
+                        items = watchlist,
+                        key = { item -> item.symbol }
+                    ) { item ->
                         WatchlistItemRow(
                             item = item,
                             onAnalyzeSymbol = {
@@ -3596,7 +3604,11 @@ fun LedgerTabContent(
                 )
             }
         } else {
-            items(signals) { signal ->
+            // ⚡ Bolt: Provide unique key to prevent unnecessary list recompositions
+            items(
+                items = signals,
+                key = { signal -> signal.id }
+            ) { signal ->
                 TrustLedgerSignalCard(signal = signal)
             }
         }
