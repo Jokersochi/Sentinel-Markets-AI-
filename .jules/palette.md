@@ -1,0 +1,3 @@
+## 2025-02-12 - Jetpack Compose Switch Accessibility
+**Learning:** When using Jetpack Compose, having a standalone `Switch` near text (like a label) creates two small, separate touch targets or forces users to only interact with the small switch toggle. Screen readers might also not associate the text with the switch action properly unless combined.
+**Action:** Always wrap the `Switch` and its accompanying text label in a parent `Row`. Apply `Modifier.toggleable(value = state, onValueChange = { state = it }, role = Role.Switch)` to the parent `Row`. Additionally, pass `onCheckedChange = null` to the `Switch` itself so that it doesn't duplicate the interaction handling, ensuring a single, large accessible touch target with correct semantics.
