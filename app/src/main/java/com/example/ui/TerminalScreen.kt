@@ -1514,7 +1514,11 @@ fun TerminalTabContent(
                 )
             }
 
-            items(reportHistory.take(5)) { report ->
+            // ⚡ Bolt: Adding stable key based on report ID prevents unnecessary recompositions of the entire list when data changes
+            items(
+                items = reportHistory.take(5),
+                key = { report -> report.id }
+            ) { report ->
                 HistoryReportItemCard(report = report, onDeleteReport = { viewModel.deleteReport(report.id) })
             }
         }
@@ -2418,7 +2422,11 @@ fun WatchlistTabContent(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    items(watchlist) { item ->
+                    // ⚡ Bolt: Adding stable key based on symbol prevents unnecessary recompositions of the entire list when data changes
+                    items(
+                        items = watchlist,
+                        key = { item -> item.symbol }
+                    ) { item ->
                         WatchlistItemRow(
                             item = item,
                             onAnalyzeSymbol = {
@@ -3596,7 +3604,11 @@ fun LedgerTabContent(
                 )
             }
         } else {
-            items(signals) { signal ->
+            // ⚡ Bolt: Adding stable key based on signal ID prevents unnecessary recompositions of the entire list when data changes
+            items(
+                items = signals,
+                key = { signal -> signal.id }
+            ) { signal ->
                 TrustLedgerSignalCard(signal = signal)
             }
         }
