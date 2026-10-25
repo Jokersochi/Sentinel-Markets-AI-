@@ -1,0 +1,4 @@
+
+## 2024-10-25 - Prevent Full Recomposition in LazyColumn
+**Learning:** In Jetpack Compose, failing to provide a unique, stable `key` parameter to `items()` calls within `LazyColumn` or `LazyRow` can lead to severe performance bottlenecks. Without a key, Compose tracks items by their positional index. If the list order changes (e.g., adding/removing items), Compose assumes all subsequent items have mutated and triggers a full, expensive recomposition of the entire list visible on screen, even if the data itself hasn't changed.
+**Action:** Always provide a stable, unique identifier (like a database ID or unique symbol) via the `key` parameter in `LazyColumn` and `LazyRow` block lambdas (e.g., `key = { it.id }`). Verify this specifically when reviewing UI lists mapping over dynamic remote or database data.
