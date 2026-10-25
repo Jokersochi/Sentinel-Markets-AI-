@@ -6,8 +6,10 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -1381,6 +1383,11 @@ fun TerminalTabContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .toggleable(
+                            value = viewModel.isHonestyModeActive,
+                            role = Role.Switch,
+                            onValueChange = { viewModel.isHonestyModeActive = it }
+                        )
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -1391,7 +1398,7 @@ fun TerminalTabContent(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Info,
-                            contentDescription = "Honesty Mode Toggle",
+                            contentDescription = null,
                             tint = if (viewModel.isHonestyModeActive) AccentElectricBlue else TextDisabled,
                             modifier = Modifier.size(24.dp)
                         )
@@ -1415,7 +1422,7 @@ fun TerminalTabContent(
 
                     Switch(
                         checked = viewModel.isHonestyModeActive,
-                        onCheckedChange = { viewModel.isHonestyModeActive = it },
+                        onCheckedChange = null,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = DarkBackground,
                             checkedTrackColor = AccentElectricBlue,

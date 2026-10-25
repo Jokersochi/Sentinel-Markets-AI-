@@ -1,0 +1,3 @@
+## 2024-11-20 - Jetpack Compose Switch Accessibility
+**Learning:** By default, Jetpack Compose `Switch` components have a small touch target. Applying `Modifier.toggleable` with `Role.Switch` to a parent container (like a Row holding the Switch and its text label), and setting `onCheckedChange = null` on the `Switch` itself, significantly increases the touch target size and provides proper screen reader semantics.
+**Action:** Always wrap `Switch` components with their text labels in a `toggleable` parent container to ensure accessible touch targets and accurate screen reader announcements in Compose UI.
