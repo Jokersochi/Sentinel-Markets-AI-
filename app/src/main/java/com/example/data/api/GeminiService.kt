@@ -84,8 +84,13 @@ object RetrofitClient {
         .addLast(KotlinJsonAdapterFactory())
         .build()
 
+    // Security Fix: Prevent leaking sensitive data in Logcat for production builds
     private val logger = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        level = if (BuildConfig.DEBUG) {
+            HttpLoggingInterceptor.Level.BODY
+        } else {
+            HttpLoggingInterceptor.Level.NONE
+        }
     }
 
     private val okHttpClient = OkHttpClient.Builder()
