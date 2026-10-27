@@ -1,0 +1,3 @@
+## 2024-03-24 - [Add stable keys to LazyColumn/LazyRow]
+**Learning:** Omitting stable, unique `key` parameters (e.g., an ID or unique symbol) in `items()` calls within Jetpack Compose `LazyColumn` and `LazyRow` leads to unnecessary full-list recompositions when the underlying data changes, severely degrading list scrolling and updating performance.
+**Action:** Always provide a stable, unique `key` parameter to `items()` calls to allow Compose to track item identities efficiently.
