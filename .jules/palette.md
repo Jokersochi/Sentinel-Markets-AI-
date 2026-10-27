@@ -1,0 +1,3 @@
+## 2024-10-27 - Make Switch components accessible with larger touch targets
+**Learning:** In Jetpack Compose, the `Switch` component has a small default touch target that can be difficult for some users to activate, and screen readers may announce the switch itself without context from its label text.
+**Action:** Apply `Modifier.toggleable` with `Role.Switch` to the parent layout (e.g., `Row`) that contains both the `Switch` and its descriptive `Text` label. Pass `onCheckedChange = null` to the `Switch` component itself to avoid duplicate and conflicting semantic events for screen readers, while significantly increasing the clickable area for all users.
