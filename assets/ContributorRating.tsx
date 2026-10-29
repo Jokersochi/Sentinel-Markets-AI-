@@ -23,111 +23,12 @@ export const ContributorRating: React.FC = () => {
   const [weeklySummaryReport, setWeeklySummaryReport] = useState<string>('');
   const [summaryError, setSummaryError] = useState<string | null>(null);
 
-  const simulateWeeklyReport = (agentRatings: AgentRating[]) => {
-    return `SENTINEL MULTI-AGENT PERFORMANCE AUDIT REPORT
-==================================================
-TIMESTAMP: ${new Date().toISOString().substring(0, 10)} 16:00:00 UTC
-INTERVAL: ROLLING 7-DAY AUDIT WINDOW
-COHORT ID: SENTINEL-BETA-4X
-
-I. EXECUTIVE COHORT SUMMARY
----------------------------
-The Sentinel Multi-Agent Trading Cohort has completed its weekly analytical validation run. Over the rolling 7-day evaluation window, the collective multi-agent pipeline achieved a consolidated signal accuracy.
-
-II. INDIVIDUAL SUBROUTINE BREAKDOWN
-----------------------------------
-${agentRatings.map(a => `* ${a.name} [${a.type}]
-  - CURRENT ACCURACY: ${(a.accuracy * 100).toFixed(1)}%
-  - ACCURACY TREND: ${a.trend}
-  - TRACKED VOLUME: ${a.successfulSignals} successes / ${a.totalSignals} total signals
-  - FUNCTIONAL VECTOR: ${a.description}`).join('\n\n')}
-
-III. STRATEGIC COHORT ANALYSIS & METRIC DIVERGENCES
----------------------------------------------------
-1. Price and Momentum Divergence:
-The Technical Price Agent achieved an accuracy of ${((agentRatings[0]?.accuracy || 0.84)*100).toFixed(1)}% over ${agentRatings[0]?.totalSignals || 32} signals. While short-term SMA/EMA crossovers successfully locked in trend gains, high leverage sweeps in middle-of-the-week spots triggered brief stop-loss invalidations.
-
-2. Sentiment and Macro Alignment:
-The Macroeconomic Flow Agent registered a peak accuracy of ${((agentRatings[2]?.accuracy || 0.86)*100).toFixed(1)}%, successfully predicting treasury auction liquidity distributions. This macroeconomic buffer shielded the portfolio from localized sentiment deviations parsed by the Sentiment & News Agent.
-
-3. Compliance and Capital Preservation:
-The Risk & Safety Agent maintained a strict compliance threshold, achieving ${((agentRatings[3]?.accuracy || 0.91)*100).toFixed(1)}% accuracy. Its dynamic stop-loss recommendations prevented catastrophic leverage washouts, particularly during the mid-week digital asset liquidations.
-
-IV. REGULATORY SECURITY NOTICE & SYSTEM DISCLAIMER
---------------------------------------------------
-This report is a statistical audit of autonomous AI subroutines. These figures represent historical back-validation over static datasets and are not indicators of guaranteed future performance. Leverage carries high capital risk. Users must configure protective stop-losses.`;
-  };
-
   const handleGenerateWeeklySummary = async () => {
-    setIsGeneratingSummary(true);
-    setSummaryError(null);
+    // Provider credentials must never be embedded in a browser bundle.
+    // This prototype has no authenticated server-side report endpoint.
     setWeeklySummaryReport('');
-
-    const apiKey = process.env.REACT_APP_GEMINI_API_KEY || process.env.GEMINI_API_KEY || '';
-
-    // Simulate standard latency for a professional touch
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-
-    if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-      const fallbackReport = simulateWeeklyReport(agents);
-      setWeeklySummaryReport(fallbackReport);
-      setIsGeneratingSummary(false);
-      return;
-    }
-
-    const prompt = `
-      Generate an executive audited performance report for the Sentinel Multi-Agent Trading Cohort.
-      Here are the audited statistics over the rolling 7-day weekly interval:
-      \${agents.map(a => \`- \${a.name} (\${a.type}): Accuracy \${(a.accuracy * 100).toFixed(1)}%, Total Signals: \${a.totalSignals}, Successful Signals: \${a.successfulSignals}, Trend: \${a.trend}\`).join('\\n')}
-      
-      Write a high-grade, sober, institutional-quality weekly performance report.
-      - Mimic a terminal-style cryptographic audit report.
-      - Focus on explaining the accuracy divergences among specialized models (e.g. why Macroeconomic Flow outperformed Technical Price, or the risk compliance parameters enforced by Risk & Safety Agent).
-      - Do NOT use financial hype, emojis, or exclamation marks. Keep the language factual, analytical, and professional.
-      - Conclude with a safety warning about leverage and dynamic protection bounds.
-    `;
-
-    try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=\${apiKey}`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.4,
-            },
-            systemInstruction: {
-              parts: [{
-                text: 'You are Sentinel Markets AI Terminal. You speak with factual, sober, professional language. You never promise returns, avoid financial hype, and write realistic analyst reports.'
-              }]
-            }
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: \${response.status}`);
-      }
-
-      const resData = await response.json();
-      const textResponse = resData.candidates?.[0]?.content?.parts?.[0]?.text;
-
-      if (!textResponse) {
-        throw new Error('Empty response from Gemini API');
-      }
-
-      setWeeklySummaryReport(textResponse.trim());
-    } catch (err: any) {
-      console.error('Error generating weekly summary:', err);
-      setSummaryError(err?.message || 'Failed to fetch weekly performance report.');
-      setWeeklySummaryReport(simulateWeeklyReport(agents));
-    } finally {
-      setIsGeneratingSummary(false);
-    }
+    setIsGeneratingSummary(false);
+    setSummaryError('Weekly report unavailable: a secure server-side reporting service is required.');
   };
 
   // Focus event listeners
@@ -792,3 +693,4 @@ This report is a statistical audit of autonomous AI subroutines. These figures r
     </div>
   );
 };
+

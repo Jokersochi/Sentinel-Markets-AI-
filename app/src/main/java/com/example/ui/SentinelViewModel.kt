@@ -150,8 +150,11 @@ class SentinelViewModel(application: Application) : AndroidViewModel(application
 
     // TRIGGER TICKER ANALYSIS (NON-BLOCKING)
     fun runAnalysis(symbol: String) {
-        if (symbol.isBlank()) return
-        val cleanSymbol = symbol.trim().uppercase()
+        val cleanSymbol = normalizeWatchlistSymbol(symbol)
+        if (cleanSymbol == null) {
+            analysisState = AnalysisUiState.Error("Invalid market symbol")
+            return
+        }
         analysisState = AnalysisUiState.Loading
 
         viewModelScope.launch {
@@ -230,7 +233,12 @@ class SentinelViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             try {
                 val list = watchlist.value
-                val symbolList = if (list.isEmpty()) "BTC, ETH, SPY, GOLD" else list.take(5).joinToString(", ") { it.symbol }
+                // Validate persisted rows too: older database values are untrusted.
+                val symbols = list.take(5).map {
+                    normalizeWatchlistSymbol(it.symbol)
+                        ?: throw IllegalArgumentException("Watchlist contains an invalid market symbol")
+                }
+                val symbolList = if (symbols.isEmpty()) "BTC, ETH, SPY, GOLD" else symbols.joinToString(", ")
 
                 val cleanText = withContext(Dispatchers.IO) {
                     val apiKey = BuildConfig.GEMINI_API_KEY
@@ -395,8 +403,9 @@ class SentinelViewModel(application: Application) : AndroidViewModel(application
 
     // WATCHLIST COMMANDS
     fun addWatchlistItem(symbol: String, name: String, category: String) {
+        val cleanSymbol = normalizeWatchlistSymbol(symbol) ?: return
         viewModelScope.launch(Dispatchers.IO) {
-            repository.addToWatchlist(symbol, name, category)
+            repository.addToWatchlist(cleanSymbol, name, category)
         }
     }
 
@@ -422,3 +431,4 @@ class SentinelViewModel(application: Application) : AndroidViewModel(application
 
     val totalSignalsChecked: Flow<Int> = repository.allSignals.map { it.size }
 }
+
