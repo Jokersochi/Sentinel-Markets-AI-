@@ -1,0 +1,4 @@
+## 2024-05-24 - OkHttp Logging Interceptor API Key Leakage
+**Vulnerability:** The OkHttpClient in `GeminiService.kt` was configured with `HttpLoggingInterceptor` set to `Level.BODY` unconditionally. This leaked sensitive data, including the user's `GEMINI_API_KEY`, prompt instructions, and full response bodies into Android's Logcat in production builds.
+**Learning:** Hardcoding log levels to verbose settings like `BODY` or `HEADERS` for debugging without considering production environments exposes critical secrets and PII. The vulnerability existed because the developer likely used it for debugging and forgot to disable it or make it conditional before committing.
+**Prevention:** Always conditionally configure `HttpLoggingInterceptor` to use `Level.BODY` (or `HEADERS`/`BASIC`) only in development/debug environments (e.g., `if (BuildConfig.DEBUG)`) and fallback to `Level.NONE` in production releases to guarantee no sensitive data is printed to logs.
