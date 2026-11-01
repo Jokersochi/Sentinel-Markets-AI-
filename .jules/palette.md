@@ -1,0 +1,3 @@
+## 2024-05-24 - Accessibility improvements for Switch elements
+**Learning:** Found that `Switch` components without appropriate `Modifier.toggleable` handling on the parent `Row` are not easily clickable and lack accessibility support (especially screen readers where context is missed). The parent element should use `Modifier.toggleable` with `Role.Switch` and pass `onCheckedChange = null` to the `Switch` to correctly configure screen reader semantics and larger touch target.
+**Action:** Always wrap `Switch` in a `Row` with `Modifier.toggleable` and `Role.Switch`, setting `onCheckedChange = null` on the child `Switch`.
