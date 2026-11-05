@@ -1,0 +1,3 @@
+## 2024-05-24 - Missing unique keys in Jetpack Compose items
+**Learning:** Found multiple instances where `items()` calls within `LazyColumn` lack a stable `key` parameter (e.g., `items(reportHistory.take(5)) { ... }`). Without unique keys, Compose has to rely on list position, which leads to unnecessary recompositions of existing items when the data set changes (like adding or removing items), negatively impacting scroll performance and overall app responsiveness.
+**Action:** Always provide a stable, unique `key` parameter to `items()` within `LazyColumn` or `LazyRow` based on the data entity's unique identifier (e.g., `id` or `symbol`).
