@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -1381,6 +1383,11 @@ fun TerminalTabContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .toggleable(
+                            value = viewModel.isHonestyModeActive,
+                            onValueChange = { viewModel.isHonestyModeActive = it },
+                            role = Role.Switch
+                        )
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -1391,7 +1398,7 @@ fun TerminalTabContent(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Info,
-                            contentDescription = "Honesty Mode Toggle",
+                            contentDescription = null, // Description handled by Role.Switch semantics
                             tint = if (viewModel.isHonestyModeActive) AccentElectricBlue else TextDisabled,
                             modifier = Modifier.size(24.dp)
                         )
@@ -1415,7 +1422,7 @@ fun TerminalTabContent(
 
                     Switch(
                         checked = viewModel.isHonestyModeActive,
-                        onCheckedChange = { viewModel.isHonestyModeActive = it },
+                        onCheckedChange = null,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = DarkBackground,
                             checkedTrackColor = AccentElectricBlue,
@@ -2204,7 +2211,14 @@ fun BriefTabContent(viewModel: SentinelViewModel) {
                     HorizontalDivider(color = CardBorder, thickness = 1.dp)
                     Spacer(modifier = Modifier.height(10.dp))
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = viewModel.isWhiteLabelConfigured,
+                                onValueChange = { viewModel.isWhiteLabelConfigured = it },
+                                role = Role.Switch
+                            )
+                            .padding(vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -2909,7 +2923,14 @@ fun ContributorRatingWidget(signals: List<SignalOutcome>, viewModel: SentinelVie
                         .padding(14.dp)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = viewModel.isWhiteLabelConfigured,
+                                onValueChange = { viewModel.isWhiteLabelConfigured = it },
+                                role = Role.Switch
+                            )
+                            .padding(vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -3366,7 +3387,14 @@ fun MarketSentimentHeatmapWidget(
                         .padding(10.dp)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = viewModel.isWhiteLabelConfigured,
+                                onValueChange = { viewModel.isWhiteLabelConfigured = it },
+                                role = Role.Switch
+                            )
+                            .padding(vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -3878,7 +3906,14 @@ fun PremiumTabContent(viewModel: SentinelViewModel) {
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = viewModel.isWhiteLabelConfigured,
+                                onValueChange = { viewModel.isWhiteLabelConfigured = it },
+                                role = Role.Switch
+                            )
+                            .padding(vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -3890,7 +3925,7 @@ fun PremiumTabContent(viewModel: SentinelViewModel) {
                         )
                         Switch(
                             checked = viewModel.isWhiteLabelConfigured,
-                            onCheckedChange = { viewModel.isWhiteLabelConfigured = it },
+                            onCheckedChange = null,
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = DarkBackground,
                                 checkedTrackColor = AccentElectricBlue
