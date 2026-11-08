@@ -1,0 +1,16 @@
+--- ./app/src/main/java/com/example/data/api/GeminiService.kt
++++ ./app/src/main/java/com/example/data/api/GeminiService.kt
+@@ -87,7 +87,12 @@
+         .build()
+
+     private val logger = HttpLoggingInterceptor().apply {
+-        level = HttpLoggingInterceptor.Level.BODY
++        // 🛡️ Sentinel: Prevent sensitive data leakage in production logs
++        level = if (BuildConfig.DEBUG) {
++            HttpLoggingInterceptor.Level.BODY
++        } else {
++            HttpLoggingInterceptor.Level.NONE
++        }
+     }
+
+     private val okHttpClient = OkHttpClient.Builder()
