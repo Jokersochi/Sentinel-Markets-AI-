@@ -1,0 +1,3 @@
+## 2024-11-09 - Accessible touch targets for Jetpack Compose Switches
+**Learning:** By default, only the Switch component itself handles the tap event. If accompanied by a text label in a Row, tapping the text doesn't toggle the state, making the touch target too small for users with motor difficulties.
+**Action:** Always wrap the Switch and its text label in a parent `Row`, apply `Modifier.toggleable(value, onValueChange, role = Role.Switch)` to the parent `Row` before padding, and set the Switch's internal `onCheckedChange` to `null`. This maximizes the touch area and ensures proper screen reader semantics.
