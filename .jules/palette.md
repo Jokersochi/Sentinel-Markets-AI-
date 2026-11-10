@@ -1,0 +1,3 @@
+## 2024-06-01 - Improve Switch Touch Targets and Semantic Grouping
+**Learning:** In Jetpack Compose, wrapping a `Switch` and its label in a `Row` and applying `Modifier.toggleable(..., role = Role.Switch)` to the `Row` (while passing `onCheckedChange = null` to the `Switch` itself) makes the entire row clickable and creates a single interactive element for screen readers. Applying `toggleable` before `padding` ensures the entire padded area is interactive.
+**Action:** Always apply `Modifier.toggleable` to the parent container of a `Switch` and its label, rather than just the `Switch`, to improve touch target sizes and accessibility semantics.
